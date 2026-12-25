@@ -1,0 +1,36 @@
+name: Poster
+on:
+  schedule:
+    - cron: '7,37 2-18 * * *' # every half hour, 7:37 AM to 12:07 AM India time
+  workflow_dispatch:
+    inputs:
+      mode: { type: choice, options: [tick, hello, preview], default: tick }
+permissions: { contents: write }
+concurrency: { group: poster, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' } # always the newest record, even if this run waited in line
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Run
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          POSTING_ON: ${{ vars.POSTING_ON }}
+          MODE: ${{ inputs.mode || 'tick' }}
+        run: |
+          export MEDIA_BASE_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)"
+          node poster.mjs "$MODE"
+      - name: Remember what happened
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=poster -c user.email=poster@users.noreply.github.com commit -qm "Update record"
+          git -c user.name=poster -c user.email=poster@users.noreply.github.com pull -q --rebase && git push -q

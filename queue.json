@@ -1,0 +1,37 @@
+[
+ {
+  "id": "start-here-50-videos",
+  "video": "media/start-here-50-videos.mp4",
+  "cover": "media/start-here-50-videos.jpg",
+  "caption": "Watching 50 videos feels like learning. Solving 1 problem is learning.\nWhich DSA topic confuses you the most? Tell me and I'll make a Reel on it.\n#dsa #datastructures #algorithms #codingforbeginners #btech",
+  "comment": "Follow along from Day 1. One real problem, 30 seconds."
+ },
+ {
+  "id": "day1-learn-what-is-dsa",
+  "video": "media/day1-learn-what-is-dsa.mp4",
+  "cover": "media/day1-learn-what-is-dsa.jpg",
+  "caption": "10,000 books, one by one, takes almost 14 hours. With shelves, it takes seconds. That's DSA.\nYour turn: how long would 20,000 books take, one by one?\n#dsa #datastructures #algorithms #codingforbeginners #btech",
+  "comment": "Almost 28 hours. Double the books, double the time."
+ },
+ {
+  "id": "day1-real-life-5-places",
+  "video": "media/day1-real-life-5-places.mp4",
+  "cover": "media/day1-real-life-5-places.jpg",
+  "caption": "Deleted your assignment by mistake? DSA brings it back. Here are 5 daily problems it solves.\nYour turn: people waiting at a ticket counter. Stack or queue?\n#dsa #datastructures #computerscience #codingforbeginners #engineeringstudents",
+  "comment": "Queue. The person who came first gets the ticket first."
+ },
+ {
+  "id": "day2-learn-why-apps-are-slow",
+  "video": "media/day2-learn-why-apps-are-slow.mp4",
+  "cover": "media/day2-learn-why-apps-are-slow.jpg",
+  "caption": "Same phone, same internet, but one app does 499,500 checks and the other does 1,000.\nYour turn: with 2,000 names, how many checks would App 2 need?\n#dsa #algorithms #timecomplexity #codingforbeginners #btech",
+  "comment": "2,000. But App 1 would need almost 2 million!"
+ },
+ {
+  "id": "day2-real-life-1000-contacts",
+  "video": "media/day2-real-life-1000-contacts.mp4",
+  "cover": "media/day2-real-life-1000-contacts.jpg",
+  "caption": "1,000 contacts, and any name in just 10 checks. The trick: the list is sorted.\nYour turn: with 2,000 contacts, how many checks would you need?\n#dsa #binarysearch #algorithms #computerscience #engineeringstudents",
+  "comment": "Only 11. Double the contacts, just 1 more check."
+ }
+]

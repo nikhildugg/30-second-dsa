@@ -20,7 +20,8 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     if (q.method === 'HEAD') return r.end()
     if (q.url.startsWith('/bot')) {
       const m = q.url.split('/')[2]
-      if (m === 'getUpdates') return send({ ok: true, result: updates.filter(u => u.update_id >= (b.offset || 0)) })
+      if (m === 'getUpdates') return send({ ok: true, result: updates.filter(u => u.update_id >= (o.off = Math.max(o.off || 0, b.offset || 0))) })
+      if (m === 'getMe') return send({ ok: true, result: { username: 'test_bot' } })
       if (m !== 'answerCallbackQuery') msgs.push({ m, b, text: b.text || '' }); return send({ ok: true, result: {} })
     }
     const u = q.url.replace('/v27.0/', ''); ig.push({ m: q.method, u, b })
@@ -85,5 +86,9 @@ T('/status answers', {}, async w => { w.text('/status'); await w.at(21, '12:07')
 T('stops if an answer is left in a caption', { caption: 'Hi\nPIN: 5' }, async w => { await w.at(21, '19:07'); assert.equal(w.asked(), 0); assert.equal(w.said('queue has a problem'), 1) })
 T('hello tells a person only their own ID', {}, async w => { w.text('/start', 777); await w.run('hello'); assert.equal(w.msgs[0].b.chat_id, 777); assert.match(w.msgs[0].text, /777/) })
 T('renewing the key saves it and never prints it', {}, async w => { const f = path.join(w.dir, 'k'), r = await w.run('refresh', { NEW_TOKEN_FILE: f }); assert.equal(fs.readFileSync(f, 'utf8'), 'new-key'); assert.ok(!r.o.includes('new-key')) })
-T('waits quietly until setup is finished', {}, async w => { for (const k of ['TG_CHAT', 'TG_TOKEN']) { const r = await w.run('tick', { [k]: '' }); assert.equal(r.code, 0); assert.match(r.o, /Setup is not finished/) } assert.equal(w.msgs.length, 0) })
+T('setup: says which key is missing, and sends the ID by itself, once', {}, async w => {
+  let r = await w.run('tick', { TG_TOKEN: '' }); assert.equal(r.code, 0); assert.match(r.o, /TG_TOKEN is missing/)
+  r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /nobody has messaged/); w.text('hi', 777); r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /sent your Telegram ID/); await w.run('tick', { TG_CHAT: '' })
+  assert.equal(w.said('ID is 777'), 1); assert.equal(w.asked(), 0)
+})
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })

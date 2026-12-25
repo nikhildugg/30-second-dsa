@@ -23,6 +23,8 @@ const nice = d => new Date(d + 'T00:00Z').toLocaleDateString('en-GB', { weekday:
 
 const read = (f, d) => fs.existsSync(path.join(DIR, f)) ? JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')) : d
 const save = s => fs.writeFileSync(path.join(DIR, 'state.json'), JSON.stringify(s, null, 1) + '\n')
+/** Prints a line that GitHub also shows on the page of the run. */
+const note = s => console.log((process.env.GITHUB_ACTIONS ? '::notice title=Poster::' : '') + s)
 const same = s => (s || '').replace(/\s+/g, ' ').trim()
 const wait = ms => new Promise(r => setTimeout(r, ms))
 // Fingerprint of exactly what you see in Telegram. If anything changes after you approve, you are asked again.
@@ -145,7 +147,8 @@ const attempt = async (state, key, fn) => { try { await fn() } catch (e) { await
 
 async function tick() {
   const queue = read('queue.json', []), state = { posted: {}, slots: {}, rejected: {}, ...read('state.json', {}) }
-  if (!OWNER() || !process.env.TG_TOKEN) return console.log('Setup is not finished: add TG_TOKEN and TG_CHAT. Nothing was sent.')
+  if (!process.env.TG_TOKEN) return note('Setup step 1: the secret TG_TOKEN is missing. Add the token from BotFather.')
+  if (!OWNER()) return hello()
   await collect(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
   const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
@@ -171,13 +174,15 @@ async function tick() {
   const left = waiting(queue, state).length
   if (left <= 3 && left > 0 && state.lowTold !== queue.length) { await say(`🔋 Only ${left} Reel${left > 1 ? 's' : ''} left, including the one waiting for you. Ask Claude for a new batch.`); state.lowTold = queue.length; save(state) }
   if (india().getUTCDay() === 0 && h >= 11 && state.reported !== today) { state.reported = today; save(state); await attempt(state, 'The weekly report failed', () => report(queue, state)) }
+  note(`Working. ${left} Reel(s) left.`)
   if (state.wantStatus) { delete state.wantStatus; save(state); await say(`${state.paused ? '⏸ Posting is stopped' : process.env.POSTING_ON === 'yes' ? '▶️ Posting is on' : '⏸ Posting is switched off in GitHub'}\nPosted: ${Object.keys(state.posted).length}\nLeft: ${left}\nRejected: ${Object.keys(state.rejected).length}\n\n/stop stops posting, /go starts it again`) }
 }
 
 async function hello() {
-  const seen = new Set()
-  for (const u of await tg('getUpdates', { timeout: 0 })) { const m = u.message; if (m?.chat?.type !== 'private' || seen.has(m.chat.id)) continue; seen.add(m.chat.id); await tg('sendMessage', { chat_id: m.chat.id, text: `Your Telegram ID is ${m.chat.id}` }) }
-  console.log(`Replied to ${seen.size} chat(s).`)
+  const seen = new Set(), bot = await tg('getMe'), updates = await tg('getUpdates', { timeout: 0 })
+  for (const u of updates) { const m = u.message; if (m?.chat?.type !== 'private' || seen.has(m.chat.id)) continue; seen.add(m.chat.id); await tg('sendMessage', { chat_id: m.chat.id, text: `Your Telegram ID is ${m.chat.id}\n\nSave this number in GitHub as a secret named TG_CHAT` }) }
+  if (updates.length) await tg('getUpdates', { offset: updates.at(-1).update_id + 1, timeout: 0 }) // answer each message only once
+  note(seen.size ? `Setup step 2: the bot sent your Telegram ID to you. Save it as the secret TG_CHAT.` : `Setup step 2: the token works, but nobody has messaged the bot. Open t.me/${bot.username} , press Start, send hi, then run this again.`)
 }
 
 async function refresh() {
@@ -197,4 +202,4 @@ function preview() {
   console.log(`\n${waiting(queue, state).length} waiting. Nothing was sent.`)
 }
 const modes = { preview, tick, hello, refresh }
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, hello or refresh'); await m() })().catch(e => { console.error(e.message); process.exitCode = 1 })
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, hello or refresh'); await m() })().catch(e => { console.error((process.env.GITHUB_ACTIONS ? '::error title=Poster::' : '') + e.message.replace(/\n/g, ' | ')); process.exitCode = 1 })

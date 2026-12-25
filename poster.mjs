@@ -145,7 +145,7 @@ const attempt = async (state, key, fn) => { try { await fn() } catch (e) { await
 
 async function tick() {
   const queue = read('queue.json', []), state = { posted: {}, slots: {}, rejected: {}, ...read('state.json', {}) }
-  if (!OWNER()) throw new Error('TG_CHAT is not set')
+  if (!OWNER() || !process.env.TG_TOKEN) return console.log('Setup is not finished: add TG_TOKEN and TG_CHAT. Nothing was sent.')
   await collect(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
   const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)

@@ -18,6 +18,7 @@ jobs:
           GH_TOKEN: ${{ secrets.SECRET_WRITER }}
           NEW_TOKEN_FILE: ${{ runner.temp }}/key
         run: |
+          if [ -z "$IG_TOKEN" ] || [ -z "$GH_TOKEN" ]; then echo "Setup is not finished: add IG_TOKEN and SECRET_WRITER."; exit 0; fi
           node poster.mjs refresh
           gh secret set IG_TOKEN --repo "$GITHUB_REPOSITORY" < "$NEW_TOKEN_FILE"
           rm -f "$NEW_TOKEN_FILE"

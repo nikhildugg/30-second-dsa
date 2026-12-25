@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { tg, say, OWNER } from './tg.mjs'
+import { tg, say, OWNER, reach } from './tg.mjs'
 
 const DIR = process.env.POSTER_DIR || import.meta.dirname
 const HOST = process.env.IG_HOST || 'https://graph.instagram.com'
@@ -44,9 +44,9 @@ export function problems(queue) {
 }
 
 async function call(method, where, body) {
-  const token = process.env.IG_TOKEN
+  const token = process.env.IG_TOKEN?.trim()
   if (!token) throw new Error('IG_TOKEN is not set')
-  const r = await fetch(`${HOST}/${V}/${where}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(60000) })
+  const r = await reach(`${HOST}/${V}/${where}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || j.error) throw new Error(`Instagram said no (${r.status}): ${j.error?.message || 'no details'}`.replaceAll(token, '***'))
   return j
@@ -103,7 +103,7 @@ async function publish(item, state) {
   const base = process.env.MEDIA_BASE_URL?.replace(/\/$/, '')
   if (!base) throw new Error('MEDIA_BASE_URL is not set')
   const [video_url, cover_url] = [item.video, item.cover].map(f => `${base}/${f}`)
-  for (const u of [video_url, cover_url]) { const r = await fetch(u, { method: 'HEAD', signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`Instagram would not be able to open ${u} (${r.status})`) }
+  for (const u of [video_url, cover_url]) { const r = await reach(u, { method: 'HEAD' }); if (!r.ok) throw new Error(`Instagram would not be able to open ${u} (${r.status})`) }
   const box = await call('POST', `${user_id}/media`, { media_type: 'REELS', video_url, cover_url, caption: item.caption, share_to_feed: true, is_ai_generated: true })
   let status
   for (let i = 0; i < 6 && status !== 'FINISHED'; i++) {
@@ -149,6 +149,7 @@ async function tick() {
   const queue = read('queue.json', []), state = { posted: {}, slots: {}, rejected: {}, ...read('state.json', {}) }
   if (!process.env.TG_TOKEN) return note('Setup step 1: the secret TG_TOKEN is missing. Add the token from BotFather.')
   if (!OWNER()) return hello()
+  if (!/^\d+$/.test(OWNER())) throw new Error('TG_CHAT must be only the number the bot sent you.')
   await collect(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
   const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
@@ -186,9 +187,9 @@ async function hello() {
 }
 
 async function refresh() {
-  const out = process.env.NEW_TOKEN_FILE, token = process.env.IG_TOKEN
+  const out = process.env.NEW_TOKEN_FILE, token = process.env.IG_TOKEN?.trim()
   if (!out || !token) throw new Error('NEW_TOKEN_FILE and IG_TOKEN must be set')
-  const r = await fetch(`${HOST}/refresh_access_token?` + new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token }), { signal: AbortSignal.timeout(60000) })
+  const r = await reach(`${HOST}/refresh_access_token?` + new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token }))
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.access_token) throw new Error(`The access key could not be renewed (${r.status}). Make a new one in the Meta app.`)
   fs.writeFileSync(out, j.access_token, { mode: 0o600 })

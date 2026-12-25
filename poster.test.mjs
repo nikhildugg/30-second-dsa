@@ -19,8 +19,8 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     const raw = Buffer.concat(bufs).toString(), b = raw.startsWith('{') ? JSON.parse(raw) : raw, send = (x, c = 200) => { r.statusCode = c; r.end(JSON.stringify(x)) }
     if (q.method === 'HEAD') return r.end()
     if (q.url.startsWith('/bot')) {
-      const m = q.url.split('/')[2]
-      if (m === 'getUpdates') return send({ ok: true, result: updates.filter(u => u.update_id >= (o.off = Math.max(o.off || 0, b.offset || 0))) })
+      const U = new URL(q.url, 'http://x'), m = U.pathname.split('/')[2]; if (o.drop > 0) { o.drop--; return q.socket.destroy() }
+      if (m === 'getUpdates') return send({ ok: true, result: updates.filter(u => u.update_id >= (o.off = Math.max(o.off || 0, Number(U.searchParams.get('offset')) || 0))) })
       if (m === 'getMe') return send({ ok: true, result: { username: 'test_bot' } })
       if (m !== 'answerCallbackQuery') msgs.push({ m, b, text: b.text || '' }); return send({ ok: true, result: {} })
     }
@@ -37,7 +37,7 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     send({ error: { message: 'unknown ' + u } }, 404)
   })
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const h = `http://127.0.0.1:${srv.address().port}`
-  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
+  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', RETRY_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
   const w = {
     dir, ig, msgs, queue, put, o, run, onPage,
     at: async (d, t, env) => { clock = `2026-12-${d}T${t}:00+05:30`; const r = await run('tick', { FAKE_NOW: clock, ...env }); assert.equal(r.code, 0, r.o); return r },
@@ -91,4 +91,7 @@ T('setup: says which key is missing, and sends the ID by itself, once', {}, asyn
   r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /nobody has messaged/); w.text('hi', 777); r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /sent your Telegram ID/); await w.run('tick', { TG_CHAT: '' })
   assert.equal(w.said('ID is 777'), 1); assert.equal(w.asked(), 0)
 })
+T('a dropped connection is tried again', {}, async w => { w.o.drop = 2; await w.at(21, '19:07'); assert.equal(w.asked(), 1) })
+T('no connection at all: clear message, no key shown', {}, async w => { w.o.drop = 99; const r = await w.run('tick'); assert.equal(r.code, 1); assert.match(r.o, /could not be reached/) })
+T('wrongly pasted keys are explained', {}, async w => { assert.match((await w.run('tick', { TG_TOKEN: 'Use this token: 1:a' })).o, /does not look right/); assert.match((await w.run('tick', { TG_CHAT: '@me' })).o, /only the number/) })
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })

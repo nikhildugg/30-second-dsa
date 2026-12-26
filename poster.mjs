@@ -83,6 +83,7 @@ async function collect(state) {
       const [act, d, mark] = (u.callback_query.data || '').split(':'), slot = state.slots[d], live = slot && slot.print === mark && slot.status !== 'posted'
       await tg('answerCallbackQuery', { callback_query_id: u.callback_query.id }).catch(() => {}) // Telegram forgets old taps, which is fine
       if (!live) { await say('That button is from an older message, so nothing changed.'); continue }
+      if (act === 'yes' && slot.status === 'approved') continue // tapped twice
       if (act === 'yes') { slot.status = 'approved'; save(state); await say(`✅ Approved. It will be posted ${nice(d)} at about 7 PM.\nChanged your mind? Tap ❌ Reject on the same message before then.`) }
       if (act === 'no') { state.rejected[slot.id] = { at: new Date(now()).toISOString() }; state.lastRejected = slot.id; delete state.slots[d]; save(state); await say('❌ Rejected. It will not be posted.\nReply here with what is wrong, and I will send the next Reel.') }
     } else {
@@ -107,7 +108,7 @@ async function ask(queue, state, d) {
   const mark = print(item), chat_id = OWNER()
   await tg('sendPhoto', { chat_id, caption: 'Cover' }, { field: 'photo', path: path.join(DIR, item.cover), name: 'cover.jpg' })
   await tg('sendVideo', { chat_id, caption: `Reel for ${nice(d)}`, width: 1080, height: 1920, supports_streaming: true }, { field: 'video', path: path.join(DIR, item.video), name: item.id + '.mp4' })
-  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(d)} at about 7 PM?`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
+  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(d)} at about 7 PM?\n\nTap once. If I do not answer right away, your tap is saved and I will confirm it later.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
   state.slots[d] = { id: item.id, print: mark, status: 'waiting' }; save(state)
 }
 
@@ -212,13 +213,20 @@ function preview() {
   for (const q of queue) console.log(`${state.posted[q.id] ? 'POSTED  ' : state.rejected[q.id] ? 'REJECTED' : 'WAITING '} ${q.id}\n   ${q.caption.split('\n')[0]}\n   answer: ${q.comment || '(none)'}${state.rejected[q.id]?.reason ? '\n   reason: ' + state.rejected[q.id].reason : ''}`)
   console.log(`\n${waiting(queue, state).length} waiting. Nothing was sent.`)
 }
-/** GitHub often starts scheduled runs late or skips some. So a run that starts from 2 PM stays awake until 7 PM and posts on time. */
+/** GitHub often starts scheduled runs late or skips some. So a run that starts from 2 PM stays awake until 7 PM and posts on time.
+    After 7 PM it keeps listening until you answer about the next Reel, so your tap is confirmed within seconds. */
 async function stay() {
   await tick()
-  while (india().getUTCHours() >= WAIT_FROM && india().getUTCHours() < POST_AT && process.env.TG_TOKEN && /^\d+$/.test(OWNER())) {
-    const t = india(), left = (POST_AT * 60 - t.getUTCHours() * 60 - t.getUTCMinutes()) * 60e3 - t.getUTCSeconds() * 1000 - t.getUTCMilliseconds()
-    await wait(Math.min(left + 50, 3 * 60e3))
-    try { await tick() } catch (e) { console.log(e.message) } // a short problem must not end the wait
+  const ready = process.env.TG_TOKEN && /^\d+$/.test(OWNER()), until = Number(process.env.LISTEN_UNTIL || 23)
+  while (ready && Date.now() - START < 5.3 * HOUR) { // GitHub stops the run soon after that
+    const t = india(), h = t.getUTCHours(), state = read('state.json', {}), before = h >= WAIT_FROM && h < POST_AT
+    if (!before && !(h >= POST_AT && h < until && state.slots?.[day(now() + 24 * HOUR)]?.status === 'waiting')) return
+    const left = before ? (POST_AT * 60 - h * 60 - t.getUTCMinutes()) * 60 - t.getUTCSeconds() : 25, sec = Math.max(1, Math.min(25, left)), from = Date.now()
+    try {
+      const news = await tg('getUpdates', { offset: (state.offset || 0) + 1, timeout: sec, allowed_updates: ['message', 'callback_query'] })
+      if (!news.length) await wait(Math.max(0, Math.min(sec * 1000, Number(process.env.LISTEN_MS || 25000)) - (Date.now() - from)))
+      if (news.length || (before && india().getUTCHours() >= POST_AT)) await tick()
+    } catch (e) { console.log(e.message); await wait(5000) } // a short problem must not end the wait
   }
 }
 const modes = { preview, stay, tick, hello }

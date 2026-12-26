@@ -20,7 +20,7 @@ The poster refuses to use any account except @30_second_dsa, and warns you on Te
 ## On Telegram
 - Approve or Reject. After Reject, reply with the reason.
 - `/stop` stops posting, `/go` starts it again, `/status` shows the numbers.
-- GitHub can start late, so the bot may answer slowly. From 2 PM to 7 PM it usually stays awake and answers within minutes.
+- Tap a button once. If the poster is awake it answers within seconds. If not, Telegram keeps your tap and it is confirmed at the next check.
 
 ## Every new batch
     node add-batch.mjs "../BATCH-2-READY"

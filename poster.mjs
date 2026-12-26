@@ -179,6 +179,12 @@ async function tick() {
     delete state.slots[d]; save(state)
   }
 
+  // A Reel that changed after you saw it is taken back, and you are asked about the new version below.
+  for (const [d, x] of Object.entries(state.slots)) {
+    const item = queue.find(q => q.id === x.id)
+    if (x.status !== 'posted' && item && print(item) !== x.print && !(d === today && h >= postAt(state))) { delete state.slots[d]; save(state); await say('🔄 This Reel was changed. Please ignore the older message. The new version is coming now.') }
+  }
+
   let slot = state.slots[today]
   if (slot && h >= postAt(state) && slot.status !== 'posted') {
     const item = queue.find(q => q.id === slot.id)

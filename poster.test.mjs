@@ -112,5 +112,6 @@ T('another hour for one day', {}, async w => {
   await w.at(21, '20:50'); assert.equal(w.published(), 0); assert.equal(w.asked(), 1)
   const r = await w.run('stay', { FAKE_NOW: '2026-12-21T20:59:58+05:30' }); assert.equal(r.code, 0, r.o); assert.equal(w.published(), 1); assert.equal(w.asked(), 2); assert.ok(w.state().slots['2026-12-22'])
 })
+T('a changed Reel is sent again by itself and needs a new tap', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37'); fs.writeFileSync(path.join(w.dir, w.queue[0].video), 'better'); await w.at(21, '20:07'); assert.equal(w.asked(), 2); assert.equal(w.said('was changed'), 1); assert.equal(w.state().slots['2026-12-22'].status, 'waiting'); await w.at(22, '19:07'); assert.equal(w.published(), 0) })
 T('late runs still post the same evening', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(22, '23:20'); assert.equal(w.published(), 1) })
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })

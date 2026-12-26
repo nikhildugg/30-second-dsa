@@ -2,6 +2,9 @@ name: Poster
 on:
   schedule:
     - cron: '3-59/10 2-18 * * *' # asks for every 10 minutes because GitHub skips many, 7:33 AM to 12:07 AM India time
+  push: # a quick check after every upload
+    branches: [main]
+    paths: [poster.mjs, tg.mjs, queue.json, .github/workflows/post.yml]
   workflow_dispatch:
     inputs:
       mode: { type: choice, options: [stay, tick, hello, preview], default: stay }
@@ -22,7 +25,7 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           POSTING_ON: ${{ vars.POSTING_ON }}
-          MODE: ${{ inputs.mode || 'stay' }}
+          MODE: ${{ inputs.mode || (github.event_name == 'push' && 'tick') || 'stay' }}
         run: |
           export MEDIA_BASE_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)"
           node poster.mjs "$MODE"

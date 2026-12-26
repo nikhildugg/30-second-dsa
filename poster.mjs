@@ -3,7 +3,6 @@
 //   node poster.mjs tick      does whatever is due now. GitHub runs this every half hour.
 //   node poster.mjs stay      the same, but from 4 PM it stays awake until it has posted at 7 PM
 //   node poster.mjs hello     tells people who messaged the bot their own Telegram ID (used once, for setup)
-//   node poster.mjs refresh   renews the 60-day Instagram key and writes it to the file named in NEW_TOKEN_FILE
 // API reference: developers.facebook.com/docs/instagram-platform/content-publishing and core.telegram.org/bots/api
 import fs from 'node:fs'
 import path from 'node:path'
@@ -11,10 +10,11 @@ import crypto from 'node:crypto'
 import { tg, say, OWNER, reach } from './tg.mjs'
 
 const DIR = process.env.POSTER_DIR || import.meta.dirname
-const HOST = process.env.IG_HOST || 'https://graph.instagram.com'
+const HOST = process.env.IG_HOST || 'https://graph.facebook.com'
 const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, WAIT_FROM = 16
+const PAGE = process.env.IG_USER || '30_second_dsa' // the only account this program may post to
 const POLL = Number(process.env.POLL_MS || 60000)
-if (HOST !== 'https://graph.instagram.com' && !/^http:\/\/127\.0\.0\.1:\d+$/.test(HOST)) throw new Error('IG_HOST may only be Instagram or a local test server')
+if (HOST !== 'https://graph.facebook.com' && !/^http:\/\/127\.0\.0\.1:\d+$/.test(HOST)) throw new Error('IG_HOST may only be Instagram or a local test server')
 
 // Time in India. FAKE_NOW is only for the tests, which run against a local server.
 const START = Date.now(), now = () => HOST.startsWith('http://127') && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) + Date.now() - START : Date.now()
@@ -53,7 +53,23 @@ async function call(method, where, body) {
   return j
 }
 let page
-const me = async () => page ??= await call('GET', 'me?fields=user_id,username')
+// Instagram API with Unified Login: the key can reach the accounts you picked while making it.
+const me = async () => {
+  if (page) return page
+  const all = (await call('GET', 'me/assigned_instagram_accounts?fields=id,username')).data || [], a = all.find(x => x.username === PAGE)
+  if (!a) throw new Error(`This Instagram key is not for @${PAGE}. It can reach: ${all.map(x => '@' + x.username).join(', ') || 'no account'}`)
+  return page = { user_id: a.id, username: a.username }
+}
+/** Shows on the run's page whether the Instagram key works. Posts nothing. */
+async function checkKey(state) {
+  const token = process.env.IG_TOKEN?.trim()
+  if (!token) return note('Setup step 3: Instagram is not connected yet. IG_TOKEN is missing.')
+  try { note(`Instagram is connected: @${(await me()).username}. Posting is ${process.env.POSTING_ON === 'yes' ? 'ON' : 'OFF'}.`) } catch (e) { return note('Instagram is not connected: ' + e.message.replace(/\n/g, ' | ')) }
+  let end; try { end = (await call('GET', 'debug_token?input_token=' + encodeURIComponent(token))).data?.expires_at } catch { return console.log('Could not read when the key ends.') }
+  if (!end) return console.log(end === 0 ? 'The key does not end.' : 'Could not read when the key ends.')
+  const left = Math.floor((end * 1000 - now()) / (24 * HOUR)); note(`The Instagram key ends in ${left} day(s).`)
+  if (left <= 7 && state.keyTold !== day()) { await say(`🔑 The Instagram key ends in ${left} day(s). Make a new one in the Meta app and save it in GitHub as IG_TOKEN.`); state.keyTold = day(); save(state) }
+}
 const recent = async () => (await call('GET', `${(await me()).user_id}/media?fields=id,caption,timestamp&limit=50`)).data || []
 
 /** Reads your taps and messages. Only the owner counts. */
@@ -152,6 +168,7 @@ async function tick() {
   if (!OWNER()) return hello()
   if (!/^\d+$/.test(OWNER())) throw new Error('TG_CHAT must be only the number the bot sent you.')
   await collect(state)
+  await checkKey(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
   const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
   for (const d of Object.keys(state.slots)) if (d < today) {
@@ -189,16 +206,6 @@ async function hello() {
   note(seen.size ? `Setup step 2: the bot sent your Telegram ID to you. Save it as the secret TG_CHAT.` : `Setup step 2: the token works, but nobody has messaged the bot. Open t.me/${bot.username} , press Start, send hi, then run this again.`)
 }
 
-async function refresh() {
-  const out = process.env.NEW_TOKEN_FILE, token = process.env.IG_TOKEN?.trim()
-  if (!out || !token) throw new Error('NEW_TOKEN_FILE and IG_TOKEN must be set')
-  const r = await reach(`${HOST}/refresh_access_token?` + new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token }))
-  const j = await r.json().catch(() => ({}))
-  if (!r.ok || !j.access_token) throw new Error(`The access key could not be renewed (${r.status}). Make a new one in the Meta app.`)
-  fs.writeFileSync(out, j.access_token, { mode: 0o600 })
-  console.log(`Access key renewed for ${Math.round(j.expires_in / 86400)} days.`)
-}
-
 function preview() {
   const queue = read('queue.json', []), state = { posted: {}, rejected: {}, ...read('state.json', {}) }, bad = problems(queue)
   if (bad.length) throw new Error('Fix these first:\n' + bad.join('\n'))
@@ -214,5 +221,5 @@ async function stay() {
     try { await tick() } catch (e) { console.log(e.message) } // a short problem must not end the wait
   }
 }
-const modes = { preview, stay, tick, hello, refresh }
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, stay, hello or refresh'); await m() })().catch(e => { console.error((process.env.GITHUB_ACTIONS ? '::error title=Poster::' : '') + e.message.replace(/\n/g, ' | ')); process.exitCode = 1 })
+const modes = { preview, stay, tick, hello }
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, stay or hello'); await m() })().catch(e => { console.error((process.env.GITHUB_ACTIONS ? '::error title=Poster::' : '') + e.message.replace(/\n/g, ' | ')); process.exitCode = 1 })

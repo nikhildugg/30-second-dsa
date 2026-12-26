@@ -26,8 +26,8 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     }
     const u = q.url.replace('/v27.0/', ''); ig.push({ m: q.method, u, b })
     if (o.igDown) return send({ error: { message: 'down ' + KEY } }, 500)
-    if (u.startsWith('/refresh_access_token')) return send({ access_token: 'new-key', expires_in: 5184000 })
-    if (u.startsWith('me?')) return send({ user_id: '77', username: 'page' })
+    if (u.startsWith('debug_token')) return send({ data: { expires_at: o.ends ?? 0 } })
+    if (u.startsWith('me/assigned_instagram_accounts?')) return send({ data: o.accounts || [{ id: '5', username: 'personal' }, { id: '77', username: 'page' }] })
     if (u.startsWith('77/media?')) return send({ data: onPage })
     if (u === '77/media') { o.cap = b.caption; return send({ id: 'box' }) }
     if (u.startsWith('box?')) return send({ status_code: status[Math.min(n++, status.length - 1)] })
@@ -37,7 +37,7 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     send({ error: { message: 'unknown ' + u } }, 404)
   })
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const h = `http://127.0.0.1:${srv.address().port}`
-  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', RETRY_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
+  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, IG_USER: 'page', TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', RETRY_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
   const w = {
     dir, ig, msgs, queue, put, o, run, onPage,
     at: async (d, t, env) => { clock = `2026-12-${d}T${t}:00+05:30`; const r = await run('tick', { FAKE_NOW: clock, ...env }); assert.equal(r.code, 0, r.o); return r },
@@ -85,7 +85,12 @@ T('first start at noon offers a Reel for the same evening', {}, async w => { awa
 T('/status answers', {}, async w => { w.text('/status'); await w.at(21, '12:07'); assert.equal(w.said('Left: 5'), 1) })
 T('stops if an answer is left in a caption', { caption: 'Hi\nPIN: 5' }, async w => { await w.at(21, '19:07'); assert.equal(w.asked(), 0); assert.equal(w.said('queue has a problem'), 1) })
 T('hello tells a person only their own ID', {}, async w => { w.text('/start', 777); await w.run('hello'); assert.equal(w.msgs[0].b.chat_id, 777); assert.match(w.msgs[0].text, /777/) })
-T('renewing the key saves it and never prints it', {}, async w => { const f = path.join(w.dir, 'k'), r = await w.run('refresh', { NEW_TOKEN_FILE: f }); assert.equal(fs.readFileSync(f, 'utf8'), 'new-key'); assert.ok(!r.o.includes('new-key')) })
+T('shows if Instagram is connected, and never uses another account', {}, async w => {
+  assert.match((await w.run('tick')).o, /connected: @page/); assert.match((await w.run('tick', { IG_TOKEN: '' })).o, /IG_TOKEN is missing/)
+  w.o.accounts = [{ id: '5', username: 'personal' }]; assert.match((await w.run('tick')).o, /not for @page.*@personal/)
+  await w.at(21, '19:07'); w.tap('yes'); await w.at(22, '19:07'); assert.equal(w.ig.filter(l => l.m === 'POST').length, 0)
+})
+T('warns once a day before the key ends', {}, async w => { w.o.ends = Date.parse('2026-12-26T00:00Z') / 1000; await w.at(21, '09:07'); await w.at(21, '09:37'); assert.equal(w.said('key ends in 4'), 1) })
 T('setup: says which key is missing, and sends the ID by itself, once', {}, async w => {
   let r = await w.run('tick', { TG_TOKEN: '' }); assert.equal(r.code, 0); assert.match(r.o, /TG_TOKEN is missing/)
   r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /nobody has messaged/); w.text('hi', 777); r = await w.run('tick', { TG_CHAT: '' }); assert.match(r.o, /sent your Telegram ID/); await w.run('tick', { TG_CHAT: '' })

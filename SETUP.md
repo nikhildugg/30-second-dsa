@@ -8,14 +8,14 @@ Every evening at about 7 PM India time, Telegram sends you tomorrow's Reel. It i
 | Secret | `TG_TOKEN` | the token from BotFather |
 | Secret | `TG_CHAT` | your own Telegram ID (run the workflow once with `hello`; the bot sends it to you) |
 | Secret | `IG_TOKEN` | the Instagram key from the Meta app |
-| Secret | `SECRET_WRITER` | fine-grained GitHub token, this repository only, "Secrets: read and write". Lets the Instagram key renew itself |
 | Variable | `POSTING_ON` | `yes` allows posting. Anything else blocks it |
 
 Never put a key in a file here, or in a chat.
 
 ## Meta app
-developers.facebook.com/apps > Create App > use case "Other" > type "Business" > name and email > Instagram > Set up. Then Instagram > API setup > add the account > Generate token.
-Permissions: `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_insights`
+developers.facebook.com/apps > Create App > use case "Manage messaging & content on Instagram" > connect a business portfolio. Then Use cases > Customize > API setup with Unified login. App review is not needed for your own account.
+Permissions: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, and `instagram_manage_insights` for the Sunday report.
+The poster refuses to use any account except @30_second_dsa, and warns you on Telegram a week before the key ends.
 
 ## On Telegram
 - Approve or Reject. After Reject, reply with the reason.

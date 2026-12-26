@@ -1,24 +1,10 @@
 name: Renew Instagram key
-on:
-  schedule:
-    - cron: '23 4 1,15 * *' # twice a month, long before the 60 days end
-  workflow_dispatch:
-permissions: { contents: read }
+# Not used any more: keys made with Meta's Unified Login are not renewed this way.
+# The poster warns you on Telegram a week before a key ends.
+on: workflow_dispatch
+permissions: {}
 jobs:
-  renew:
+  info:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
-      - name: Renew and save
-        env:
-          IG_TOKEN: ${{ secrets.IG_TOKEN }}
-          GH_TOKEN: ${{ secrets.SECRET_WRITER }}
-          NEW_TOKEN_FILE: ${{ runner.temp }}/key
-        run: |
-          if [ -z "$IG_TOKEN" ] || [ -z "$GH_TOKEN" ]; then echo "Setup is not finished: add IG_TOKEN and SECRET_WRITER."; exit 0; fi
-          node poster.mjs refresh
-          gh secret set IG_TOKEN --repo "$GITHUB_REPOSITORY" < "$NEW_TOKEN_FILE"
-          rm -f "$NEW_TOKEN_FILE"
+      - run: echo "Nothing to do. See SETUP.md."

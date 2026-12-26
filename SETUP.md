@@ -1,6 +1,6 @@
 # Auto-poster for @30_second_dsa
 
-Every evening at about 7 PM India time, Telegram sends you tomorrow's Reel. It is posted the next day at about 7 PM **only if you tapped Approve**. It runs on GitHub, so the laptop can be off. GitHub is asked to check every half hour, but it often runs late or skips. A run that starts after 4 PM stays awake until 7 PM so posting is on time.
+Every evening at about 7 PM India time, Telegram sends you tomorrow's Reel. It is posted the next day at about 7 PM **only if you tapped Approve**. It runs on GitHub, so the laptop can be off. GitHub is asked to check every 10 minutes, but it often runs late or skips. A run that starts after 2 PM stays awake until 7 PM so posting is on time.
 
 ## Keys (GitHub > repository > Settings > Secrets and variables > Actions)
 | Type | Name | What it is |
@@ -20,7 +20,7 @@ The poster refuses to use any account except @30_second_dsa, and warns you on Te
 ## On Telegram
 - Approve or Reject. After Reject, reply with the reason.
 - `/stop` stops posting, `/go` starts it again, `/status` shows the numbers.
-- GitHub can start late, so the bot may answer slowly. From 4 PM to 7 PM it usually stays awake and answers within minutes.
+- GitHub can start late, so the bot may answer slowly. From 2 PM to 7 PM it usually stays awake and answers within minutes.
 
 ## Every new batch
     node add-batch.mjs "../BATCH-2-READY"

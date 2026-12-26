@@ -1,7 +1,7 @@
 name: Poster
 on:
   schedule:
-    - cron: '7,37 2-18 * * *' # every half hour, 7:37 AM to 12:07 AM India time
+    - cron: '3-59/10 2-18 * * *' # asks for every 10 minutes because GitHub skips many, 7:33 AM to 12:07 AM India time
   workflow_dispatch:
     inputs:
       mode: { type: choice, options: [stay, tick, hello, preview], default: stay }
@@ -10,7 +10,7 @@ concurrency: { group: poster, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 220
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v5
         with: { ref: '${{ github.ref_name }}' } # always the newest record, even if this run waited in line

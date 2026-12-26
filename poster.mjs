@@ -1,7 +1,7 @@
 // Shows you each Reel on Telegram, and posts it to Instagram only if you approved it.
 //   node poster.mjs preview   lists the queue. Sends nothing.
 //   node poster.mjs tick      does whatever is due now. GitHub runs this every half hour.
-//   node poster.mjs stay      the same, but from 4 PM it stays awake until it has posted at 7 PM
+//   node poster.mjs stay      the same, but from 2 PM it stays awake until it has posted at 7 PM
 //   node poster.mjs hello     tells people who messaged the bot their own Telegram ID (used once, for setup)
 // API reference: developers.facebook.com/docs/instagram-platform/content-publishing and core.telegram.org/bots/api
 import fs from 'node:fs'
@@ -11,7 +11,7 @@ import { tg, say, OWNER, reach } from './tg.mjs'
 
 const DIR = process.env.POSTER_DIR || import.meta.dirname
 const HOST = process.env.IG_HOST || 'https://graph.facebook.com'
-const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, WAIT_FROM = 16
+const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, WAIT_FROM = 14
 const PAGE = process.env.IG_USER || '30_second_dsa' // the only account this program may post to
 const POLL = Number(process.env.POLL_MS || 60000)
 if (HOST !== 'https://graph.facebook.com' && !/^http:\/\/127\.0\.0\.1:\d+$/.test(HOST)) throw new Error('IG_HOST may only be Instagram or a local test server')
@@ -212,7 +212,7 @@ function preview() {
   for (const q of queue) console.log(`${state.posted[q.id] ? 'POSTED  ' : state.rejected[q.id] ? 'REJECTED' : 'WAITING '} ${q.id}\n   ${q.caption.split('\n')[0]}\n   answer: ${q.comment || '(none)'}${state.rejected[q.id]?.reason ? '\n   reason: ' + state.rejected[q.id].reason : ''}`)
   console.log(`\n${waiting(queue, state).length} waiting. Nothing was sent.`)
 }
-/** GitHub often starts scheduled runs late or skips some. So a run that starts from 4 PM stays awake until 7 PM and posts on time. */
+/** GitHub often starts scheduled runs late or skips some. So a run that starts from 2 PM stays awake until 7 PM and posts on time. */
 async function stay() {
   await tick()
   while (india().getUTCHours() >= WAIT_FROM && india().getUTCHours() < POST_AT && process.env.TG_TOKEN && /^\d+$/.test(OWNER())) {

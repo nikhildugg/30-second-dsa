@@ -1,8 +1,24 @@
 {
- "posted": {},
- "slots": {},
+ "posted": {
+  "start-here-50-videos": {
+   "media": "18081127235474595",
+   "at": "2026-12-26T15:30:50.073Z"
+  }
+ },
+ "slots": {
+  "2026-12-26": {
+   "id": "start-here-50-videos",
+   "print": "030c6588458e24a4",
+   "status": "posted"
+  },
+  "2026-12-27": {
+   "id": "day1-learn-what-is-dsa",
+   "print": "0d13fb438580a794",
+   "status": "approved"
+  }
+ },
  "rejected": {},
- "offset": 983673425,
+ "offset": 983673427,
  "hours": {
   "2026-12-26": 21
  }

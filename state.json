@@ -1,11 +1,10 @@
 {
  "posted": {},
  "slots": {
-  "2026-12-26": {
+  "2026-12-27": {
    "id": "start-here-50-videos",
    "print": "d2f7da90d5646dda",
-   "status": "waiting",
-   "reminded": true
+   "status": "waiting"
   }
  },
  "rejected": {}

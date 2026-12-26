@@ -94,4 +94,11 @@ T('setup: says which key is missing, and sends the ID by itself, once', {}, asyn
 T('a dropped connection is tried again', {}, async w => { w.o.drop = 2; await w.at(21, '19:07'); assert.equal(w.asked(), 1) })
 T('no connection at all: clear message, no key shown', {}, async w => { w.o.drop = 99; const r = await w.run('tick'); assert.equal(r.code, 1); assert.match(r.o, /could not be reached/) })
 T('wrongly pasted keys are explained', {}, async w => { assert.match((await w.run('tick', { TG_TOKEN: 'Use this token: 1:a' })).o, /does not look right/); assert.match((await w.run('tick', { TG_CHAT: '@me' })).o, /only the number/) })
+T('a run that starts early stays awake and posts at 7 PM', {}, async w => {
+  await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37')
+  const r = await w.run('stay', { FAKE_NOW: '2026-12-22T18:59:58+05:30' }); assert.equal(r.code, 0, r.o); assert.equal(w.published(), 1); assert.equal(w.said('Posted to'), 1)
+})
+T('approving while it is awake counts', {}, async w => { await w.at(21, '19:07'); const p = w.run('stay', { FAKE_NOW: '2026-12-22T18:59:57+05:30' }); setTimeout(() => w.tap('yes'), 1500); await p; assert.equal(w.published(), 1) })
+T('a missed evening is reported and asked again', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37'); await w.at(23, '09:07'); assert.equal(w.said('although you approved'), 1); assert.equal(w.published(), 0); assert.equal(w.state().slots['2026-12-23'].status, 'waiting') })
+T('late runs still post the same evening', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(22, '23:20'); assert.equal(w.published(), 1) })
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })

@@ -4,13 +4,13 @@ on:
     - cron: '7,37 2-18 * * *' # every half hour, 7:37 AM to 12:07 AM India time
   workflow_dispatch:
     inputs:
-      mode: { type: choice, options: [tick, hello, preview], default: tick }
+      mode: { type: choice, options: [stay, tick, hello, preview], default: stay }
 permissions: { contents: write }
 concurrency: { group: poster, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 220
     steps:
       - uses: actions/checkout@v5
         with: { ref: '${{ github.ref_name }}' } # always the newest record, even if this run waited in line
@@ -22,7 +22,7 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           POSTING_ON: ${{ vars.POSTING_ON }}
-          MODE: ${{ inputs.mode || 'tick' }}
+          MODE: ${{ inputs.mode || 'stay' }}
         run: |
           export MEDIA_BASE_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)"
           node poster.mjs "$MODE"

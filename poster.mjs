@@ -1,6 +1,7 @@
 // Shows you each Reel on Telegram, and posts it to Instagram only if you approved it.
 //   node poster.mjs preview   lists the queue. Sends nothing.
 //   node poster.mjs tick      does whatever is due now. GitHub runs this every half hour.
+//   node poster.mjs stay      the same, but from 4 PM it stays awake until it has posted at 7 PM
 //   node poster.mjs hello     tells people who messaged the bot their own Telegram ID (used once, for setup)
 //   node poster.mjs refresh   renews the 60-day Instagram key and writes it to the file named in NEW_TOKEN_FILE
 // API reference: developers.facebook.com/docs/instagram-platform/content-publishing and core.telegram.org/bots/api
@@ -11,12 +12,12 @@ import { tg, say, OWNER, reach } from './tg.mjs'
 
 const DIR = process.env.POSTER_DIR || import.meta.dirname
 const HOST = process.env.IG_HOST || 'https://graph.instagram.com'
-const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, STOP_AT = 22
+const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, WAIT_FROM = 16
 const POLL = Number(process.env.POLL_MS || 60000)
 if (HOST !== 'https://graph.instagram.com' && !/^http:\/\/127\.0\.0\.1:\d+$/.test(HOST)) throw new Error('IG_HOST may only be Instagram or a local test server')
 
 // Time in India. FAKE_NOW is only for the tests, which run against a local server.
-const now = () => HOST.startsWith('http://127') && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) : Date.now()
+const START = Date.now(), now = () => HOST.startsWith('http://127') && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) + Date.now() - START : Date.now()
 const india = (ms = now()) => new Date(ms + 5.5 * HOUR)
 const day = (ms = now()) => india(ms).toISOString().slice(0, 10)
 const nice = d => new Date(d + 'T00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -153,7 +154,10 @@ async function tick() {
   await collect(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
   const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
-  for (const d of Object.keys(state.slots)) if (d < today) delete state.slots[d]
+  for (const d of Object.keys(state.slots)) if (d < today) {
+    if (state.slots[d].status !== 'posted') await say(`⏭ Nothing was posted ${nice(d)}${state.slots[d].status === 'approved' ? ', although you approved it. GitHub did not run in time, or Instagram had a problem' : ', because you had not approved it'}. The Reel is kept, and I will ask you again.`)
+    delete state.slots[d]; save(state)
+  }
 
   let slot = state.slots[today]
   if (slot && h >= POST_AT && slot.status !== 'posted') {
@@ -161,8 +165,7 @@ async function tick() {
     const why = slot.status !== 'approved' ? 'you had not approved it' : state.paused ? 'posting is stopped (/go starts it again)' : process.env.POSTING_ON !== 'yes' ? 'posting is switched off in GitHub' : !item || print(item) !== slot.print ? 'the Reel changed after you approved it' : ''
     if (why) { await say(`⏭ Nothing was posted today, because ${why}.`); delete state.slots[today]; save(state) }
     else if (postedToday() && !state.posted[item.id]) { delete state.slots[today]; save(state); await say('⏭ Something from the queue was already posted today, so I kept this one for later.') }
-    else if (h < STOP_AT) await attempt(state, 'The Reel could not be posted', async () => { const name = await publish(item, state); slot.status = 'posted'; save(state); await say(`🎉 Posted to @${name}\nhttps://www.instagram.com/${name}/`) })
-    else { delete state.slots[today]; save(state); await say('⏭ The Reel could not be posted today. I will ask you again for tomorrow.') }
+    else await attempt(state, 'The Reel could not be posted', async () => { const name = await publish(item, state); slot.status = 'posted'; save(state); await say(`🎉 Posted to @${name}\nhttps://www.instagram.com/${name}/`) })
   }
   slot = state.slots[today]
   if (slot?.status === 'waiting' && h >= REMIND_AT && !slot.reminded) { await say('⏰ Today\'s Reel is still waiting for you. Scroll up and tap Approve or Reject before 7 PM, or nothing will be posted today.'); slot.reminded = true; save(state) }
@@ -202,5 +205,14 @@ function preview() {
   for (const q of queue) console.log(`${state.posted[q.id] ? 'POSTED  ' : state.rejected[q.id] ? 'REJECTED' : 'WAITING '} ${q.id}\n   ${q.caption.split('\n')[0]}\n   answer: ${q.comment || '(none)'}${state.rejected[q.id]?.reason ? '\n   reason: ' + state.rejected[q.id].reason : ''}`)
   console.log(`\n${waiting(queue, state).length} waiting. Nothing was sent.`)
 }
-const modes = { preview, tick, hello, refresh }
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, hello or refresh'); await m() })().catch(e => { console.error((process.env.GITHUB_ACTIONS ? '::error title=Poster::' : '') + e.message.replace(/\n/g, ' | ')); process.exitCode = 1 })
+/** GitHub often starts scheduled runs late or skips some. So a run that starts from 4 PM stays awake until 7 PM and posts on time. */
+async function stay() {
+  await tick()
+  while (india().getUTCHours() >= WAIT_FROM && india().getUTCHours() < POST_AT && process.env.TG_TOKEN && /^\d+$/.test(OWNER())) {
+    const t = india(), left = (POST_AT * 60 - t.getUTCHours() * 60 - t.getUTCMinutes()) * 60e3 - t.getUTCSeconds() * 1000 - t.getUTCMilliseconds()
+    await wait(Math.min(left + 50, 3 * 60e3))
+    try { await tick() } catch (e) { console.log(e.message) } // a short problem must not end the wait
+  }
+}
+const modes = { preview, stay, tick, hello, refresh }
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) (async () => { const m = modes[process.argv[2] || 'preview']; if (!m) throw new Error('Use preview, tick, stay, hello or refresh'); await m() })().catch(e => { console.error((process.env.GITHUB_ACTIONS ? '::error title=Poster::' : '') + e.message.replace(/\n/g, ' | ')); process.exitCode = 1 })

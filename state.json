@@ -1,12 +1,15 @@
 {
  "posted": {},
  "slots": {
-  "2026-12-27": {
+  "2026-12-26": {
    "id": "start-here-50-videos",
    "print": "d2f7da90d5646dda",
    "status": "approved"
   }
  },
  "rejected": {},
- "offset": 983673424
+ "offset": 983673424,
+ "hours": {
+  "2026-12-26": 21
+ }
 }

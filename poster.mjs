@@ -26,6 +26,8 @@ const read = (f, d) => fs.existsSync(path.join(DIR, f)) ? JSON.parse(fs.readFile
 const save = s => fs.writeFileSync(path.join(DIR, 'state.json'), JSON.stringify(s, null, 1) + '\n')
 /** Prints a line that GitHub also shows on the page of the run. */
 const note = s => console.log((process.env.GITHUB_ACTIONS ? '::notice title=Poster::' : '') + s)
+/** The posting hour. state.hours can hold a different hour for one day, like {"2026-12-26": 21}. */
+const postAt = (state, d = day()) => state.hours?.[d] ?? POST_AT
 const same = s => (s || '').replace(/\s+/g, ' ').trim()
 const wait = ms => new Promise(r => setTimeout(r, ms))
 // Fingerprint of exactly what you see in Telegram. If anything changes after you approve, you are asked again.
@@ -178,7 +180,7 @@ async function tick() {
   }
 
   let slot = state.slots[today]
-  if (slot && h >= POST_AT && slot.status !== 'posted') {
+  if (slot && h >= postAt(state) && slot.status !== 'posted') {
     const item = queue.find(q => q.id === slot.id)
     const why = slot.status !== 'approved' ? 'you had not approved it' : state.paused ? 'posting is stopped (/go starts it again)' : process.env.POSTING_ON !== 'yes' ? 'posting is switched off in GitHub' : !item || print(item) !== slot.print ? 'the Reel changed after you approved it' : ''
     if (why) { await say(`⏭ Nothing was posted today, because ${why}.`); delete state.slots[today]; save(state) }
@@ -190,8 +192,8 @@ async function tick() {
   await attempt(state, 'The answer comment could not be added', () => comments(queue, state))
 
   // Before 7 PM an empty slot is for today. After that, the next one is for tomorrow.
-  const target = h < POST_AT && !postedToday() ? today : tomorrow
-  if (h >= 8 && !state.slots[target] && (target === today || h >= POST_AT)) await attempt(state, 'The next Reel could not be sent to you', () => ask(queue, state, target))
+  const target = h < postAt(state) && !postedToday() ? today : tomorrow
+  if (h >= 8 && !state.slots[target] && (target === today || h >= postAt(state))) await attempt(state, 'The next Reel could not be sent to you', () => ask(queue, state, target))
 
   const left = waiting(queue, state).length
   if (left <= 3 && left > 0 && state.lowTold !== queue.length) { await say(`🔋 Only ${left} Reel${left > 1 ? 's' : ''} left, including the one waiting for you. Ask Claude for a new batch.`); state.lowTold = queue.length; save(state) }
@@ -219,13 +221,13 @@ async function stay() {
   await tick()
   const ready = process.env.TG_TOKEN && /^\d+$/.test(OWNER()), until = Number(process.env.LISTEN_UNTIL || 23)
   while (ready && Date.now() - START < 5.3 * HOUR) { // GitHub stops the run soon after that
-    const t = india(), h = t.getUTCHours(), state = read('state.json', {}), before = h >= WAIT_FROM && h < POST_AT
-    if (!before && !(h >= POST_AT && h < until && state.slots?.[day(now() + 24 * HOUR)]?.status === 'waiting')) return
-    const left = before ? (POST_AT * 60 - h * 60 - t.getUTCMinutes()) * 60 - t.getUTCSeconds() : 25, sec = Math.max(1, Math.min(25, left)), from = Date.now()
+    const t = india(), h = t.getUTCHours(), state = read('state.json', {}), at = postAt(state), before = h >= WAIT_FROM && h < at
+    if (!before && !(h >= at && h < until && state.slots?.[day(now() + 24 * HOUR)]?.status === 'waiting')) return
+    const left = before ? (at * 60 - h * 60 - t.getUTCMinutes()) * 60 - t.getUTCSeconds() : 25, sec = Math.max(1, Math.min(25, left)), from = Date.now()
     try {
       const news = await tg('getUpdates', { offset: (state.offset || 0) + 1, timeout: sec, allowed_updates: ['message', 'callback_query'] })
       if (!news.length) await wait(Math.max(0, Math.min(sec * 1000, Number(process.env.LISTEN_MS || 25000)) - (Date.now() - from)))
-      if (news.length || (before && india().getUTCHours() >= POST_AT)) await tick()
+      if (news.length || (before && india().getUTCHours() >= at)) await tick()
     } catch (e) { console.log(e.message); await wait(5000) } // a short problem must not end the wait
   }
 }

@@ -25,7 +25,7 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           POSTING_ON: ${{ vars.POSTING_ON }}
-          MODE: ${{ inputs.mode || (github.event_name == 'push' && 'tick') || 'stay' }}
+          MODE: ${{ inputs.mode || 'stay' }}
         run: |
           export MEDIA_BASE_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)"
           node poster.mjs "$MODE"

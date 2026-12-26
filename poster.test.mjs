@@ -106,5 +106,11 @@ T('a run that starts early stays awake and posts at 7 PM', {}, async w => {
 T('approving while it is awake counts', {}, async w => { await w.at(21, '19:07'); const p = w.run('stay', { FAKE_NOW: '2026-12-22T18:59:57+05:30' }); setTimeout(() => w.tap('yes'), 1500); await p; assert.equal(w.published(), 1) })
 T('a missed evening is reported and asked again', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37'); await w.at(23, '09:07'); assert.equal(w.said('although you approved'), 1); assert.equal(w.published(), 0); assert.equal(w.state().slots['2026-12-23'].status, 'waiting') })
 T('after sending a Reel it listens, confirms once and then stops', {}, async w => { const p = w.run('stay', { FAKE_NOW: '2026-12-21T19:07:00+05:30', LISTEN_UNTIL: '23' }); while (!w.asked()) await new Promise(r => setTimeout(r, 50)); w.tap('yes'); w.tap('yes'); const r = await p; assert.equal(r.code, 0, r.o); assert.equal(w.said('Approved'), 1); assert.equal(w.published(), 0) })
+T('another hour for one day', {}, async w => {
+  await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37'); const f = path.join(w.dir, 'state.json'), s = w.state()
+  s.slots = { '2026-12-21': s.slots['2026-12-22'] }; s.hours = { '2026-12-21': 21 }; fs.writeFileSync(f, JSON.stringify(s))
+  await w.at(21, '20:50'); assert.equal(w.published(), 0); assert.equal(w.asked(), 1)
+  const r = await w.run('stay', { FAKE_NOW: '2026-12-21T20:59:58+05:30' }); assert.equal(r.code, 0, r.o); assert.equal(w.published(), 1); assert.equal(w.asked(), 2); assert.ok(w.state().slots['2026-12-22'])
+})
 T('late runs still post the same evening', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(22, '23:20'); assert.equal(w.published(), 1) })
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })

@@ -86,7 +86,7 @@ async function collect(state) {
       await tg('answerCallbackQuery', { callback_query_id: u.callback_query.id }).catch(() => {}) // Telegram forgets old taps, which is fine
       if (!live) { await say('That button is from an older message, so nothing changed.'); continue }
       if (act === 'yes' && slot.status === 'approved') continue // tapped twice
-      if (act === 'yes') { slot.status = 'approved'; save(state); await say(`✅ Approved. It will be posted ${nice(d)} at about 7 PM.\nChanged your mind? Tap ❌ Reject on the same message before then.`) }
+      if (act === 'yes') { slot.status = 'approved'; save(state); await say(`✅ Approved. It will be posted ${nice(d)} at about ${postAt(state, d) - 12} PM.\nChanged your mind? Tap ❌ Reject on the same message before then.`) }
       if (act === 'no') { state.rejected[slot.id] = { at: new Date(now()).toISOString() }; state.lastRejected = slot.id; delete state.slots[d]; save(state); await say('❌ Rejected. It will not be posted.\nReply here with what is wrong, and I will send the next Reel.') }
     } else {
       const text = (u.message.text || '').trim()
@@ -110,7 +110,7 @@ async function ask(queue, state, d) {
   const mark = print(item), chat_id = OWNER()
   await tg('sendPhoto', { chat_id, caption: 'Cover' }, { field: 'photo', path: path.join(DIR, item.cover), name: 'cover.jpg' })
   await tg('sendVideo', { chat_id, caption: `Reel for ${nice(d)}`, width: 1080, height: 1920, supports_streaming: true }, { field: 'video', path: path.join(DIR, item.video), name: item.id + '.mp4' })
-  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(d)} at about 7 PM?\n\nTap once. If I do not answer right away, your tap is saved and I will confirm it later.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
+  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(d)} at about ${postAt(state, d) - 12} PM?\n\nTap once. If I do not answer right away, your tap is saved and I will confirm it later.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
   state.slots[d] = { id: item.id, print: mark, status: 'waiting' }; save(state)
 }
 
@@ -188,7 +188,7 @@ async function tick() {
     else await attempt(state, 'The Reel could not be posted', async () => { const name = await publish(item, state); slot.status = 'posted'; save(state); await say(`🎉 Posted to @${name}\nhttps://www.instagram.com/${name}/`) })
   }
   slot = state.slots[today]
-  if (slot?.status === 'waiting' && h >= REMIND_AT && !slot.reminded) { await say('⏰ Today\'s Reel is still waiting for you. Scroll up and tap Approve or Reject before 7 PM, or nothing will be posted today.'); slot.reminded = true; save(state) }
+  if (slot?.status === 'waiting' && h >= REMIND_AT && !slot.reminded) { await say('⏰ Today\'s Reel is still waiting for you. Scroll up and tap Approve or Reject before ' + (postAt(state) - 12) + ' PM, or nothing will be posted today.'); slot.reminded = true; save(state) }
   await attempt(state, 'The answer comment could not be added', () => comments(queue, state))
 
   // Before 7 PM an empty slot is for today. After that, the next one is for tomorrow.

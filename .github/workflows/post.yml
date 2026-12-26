@@ -9,7 +9,9 @@ on:
     inputs:
       mode: { type: choice, options: [stay, tick, hello, preview], default: stay }
 permissions: { contents: write }
-concurrency: { group: poster, cancel-in-progress: false }
+concurrency: # a new upload replaces a run that is still waiting with the older Reels
+  group: poster
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   run:
     runs-on: ubuntu-latest

@@ -38,6 +38,22 @@
   "style": "realistic v3"
  },
  {
+  "id": "dsa-what-is-dsa-and-why",
+  "video": "media/dsa-what-is-dsa-and-why.mp4",
+  "cover": "media/dsa-what-is-dsa-and-why.jpg",
+  "caption": "Two students know the same coding language. Why does only one get the job? A data structure is how you arrange things. An algorithm is the steps you follow. Together, that's DSA.\nYour turn: your contacts are saved from A to Z, and you search for one name. Which part is the data structure, and which part is the algorithm?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #datastructures #algorithms #codingforbeginners #btech",
+  "comment": "The list, kept in order from A to Z, is the data structure. The steps you follow to find the name are the algorithm.",
+  "style": "3D"
+ },
+ {
+  "id": "big-o-made-simple",
+  "video": "media/big-o-made-simple.mp4",
+  "cover": "media/big-o-made-simple.jpg",
+  "caption": "Your code works. But is it good code? Time complexity is how the steps grow. Space complexity is how the extra memory grows. Big O is how we write that growth.\nYour turn: this code takes 100 steps for 10 items, because it checks every item with every item. How many steps for 20 items?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #spacecomplexity #codingforbeginners",
+  "comment": "400. 20 x 20 = 400. Double the items, and the steps become 4 times.",
+  "style": "3D"
+ },
+ {
   "id": "day3-real-life-before-chatgpt",
   "video": "media/day3-real-life-before-chatgpt.mp4",
   "cover": "media/day3-real-life-before-chatgpt.jpg",

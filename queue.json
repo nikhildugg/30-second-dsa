@@ -42,5 +42,61 @@
   "caption": "Stuck on a DSA problem, so you asked ChatGPT, and suddenly it looks easy? Reading an answer isn't the same as finding it.\nSave these 4 steps for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
   "comment": "Think for 30 minutes first. Then find one small hint and try again. Still can't solve it? See the solution, close it, and solve it yourself.",
   "style": "realistic v3"
+ },
+ {
+  "id": "day3-real-life-before-chatgpt",
+  "video": "media/day3-real-life-before-chatgpt.mp4",
+  "cover": "media/day3-real-life-before-chatgpt.jpg",
+  "caption": "Stuck on a problem? Do these 4 things before you open ChatGPT. Save this for your next one.\nYour turn: with 5 numbers, how many pairs would the slow way check at most?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #problemsolving #codingforbeginners #engineeringstudents #btech",
+  "comment": "10. Each number pairs with the 4 others, and 5 x 4 / 2 = 10.",
+  "style": "3D"
+ },
+ {
+  "id": "day4-learn-compare-two-solutions",
+  "video": "media/day4-learn-compare-two-solutions.mp4",
+  "cover": "media/day4-learn-compare-two-solutions.jpg",
+  "caption": "Two solutions, same answer. Which one is really faster? Don't count seconds, count steps. That's Big O.\nYour turn: with 100 names, how many steps would Solution B take?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #codingforbeginners #btech",
+  "comment": "10,000. Solution B takes 100 x 100 steps. Solution A takes just 100.",
+  "style": "3D"
+ },
+ {
+  "id": "day4-real-life-airport-bag",
+  "video": "media/day4-real-life-airport-bag.mp4",
+  "cover": "media/day4-real-life-airport-bag.jpg",
+  "caption": "Your bag always comes out last? That's called the worst case. Double the bags, double the checks: O(n).\nYour turn: your bag is number 7 out of 20. How many bags do you check?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #algorithms #codingforbeginners #engineeringstudents",
+  "comment": "7. You check one by one and stop when you find yours.",
+  "style": "3D"
+ },
+ {
+  "id": "day5-learn-handshakes",
+  "video": "media/day5-learn-handshakes.mp4",
+  "cover": "media/day5-learn-handshakes.jpg",
+  "caption": "60 students shake hands with each other. That's 1,770 handshakes. When everyone meets everyone, the work grows very fast: O(n²).\nYour turn: 10 friends meet. How many handshakes?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #maths #codingforbeginners #btech",
+  "comment": "45. Each of the 10 meets 9 others, and 10 x 9 / 2 = 45.",
+  "style": "3D"
+ },
+ {
+  "id": "day5-real-life-knockout",
+  "video": "media/day5-real-life-knockout.mp4",
+  "cover": "media/day5-real-life-knockout.jpg",
+  "caption": "1,024 players, and the winner is found in just 10 rounds. Cut the problem in half every time: that's O(log n).\nYour turn: 64 players. How many rounds?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #algorithms #computerscience #engineeringstudents",
+  "comment": "6. 64, 32, 16, 8, 4, 2, 1: that's 6 rounds.",
+  "style": "3D"
+ },
+ {
+  "id": "day6-learn-app-freezes",
+  "video": "media/day6-learn-app-freezes.mp4",
+  "cover": "media/day6-learn-app-freezes.jpg",
+  "caption": "Your code works for 10 users, then freezes at 1 lakh. It isn't broken, its steps just grow too fast.\nYour turn: with 1,000 users, how many steps would the O(n²) code take?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #coding #btech",
+  "comment": "10 lakh. 1,000 x 1,000 = 10,00,000 steps. The O(n) code takes just 1,000.",
+  "style": "3D"
+ },
+ {
+  "id": "day6-real-life-instagram-space",
+  "video": "media/day6-real-life-instagram-space.mp4",
+  "cover": "media/day6-real-life-instagram-space.jpg",
+  "caption": "Why does Instagram take up so much space? Your phone keeps copies of photos so they open instantly. More space, less time.\nYour turn: your phone's storage is full. Would you clear the copies or keep them?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #spacecomplexity #instagram #codingforbeginners #engineeringstudents",
+  "comment": "Clear them if you need the space. Your posts stay safe. Photos will just load slowly the first time, then your phone saves copies again.",
+  "style": "3D"
  }
 ]

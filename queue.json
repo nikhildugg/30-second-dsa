@@ -30,14 +30,6 @@
   "style": "3D"
  },
  {
-  "id": "day2-real-life-1000-contacts",
-  "video": "media/day2-real-life-1000-contacts.mp4",
-  "cover": "media/day2-real-life-1000-contacts.jpg",
-  "caption": "1,000 contacts, and any name in just 10 checks. The trick: the list is sorted.\nYour turn: with 2,000 contacts, how many checks would you need?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #binarysearch #algorithms #computerscience #engineeringstudents",
-  "comment": "Only 11. Double the contacts, just 1 more check.",
-  "style": "3D"
- },
- {
   "id": "day3-learn-chatgpt-trap",
   "video": "media/day3-learn-chatgpt-trap.mp4",
   "cover": "media/day3-learn-chatgpt-trap.jpg",
@@ -99,6 +91,14 @@
   "cover": "media/day6-real-life-instagram-space.jpg",
   "caption": "Why does Instagram take up so much space? Your phone keeps copies of photos so they open instantly. More space, less time.\nYour turn: your phone's storage is full. Would you clear the copies or keep them?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #spacecomplexity #instagram #codingforbeginners #engineeringstudents",
   "comment": "Clear them if you need the space. Your posts stay safe. Photos will just load slowly the first time, then your phone saves copies again.",
+  "style": "3D"
+ },
+ {
+  "id": "day2-real-life-1000-contacts",
+  "video": "media/day2-real-life-1000-contacts.mp4",
+  "cover": "media/day2-real-life-1000-contacts.jpg",
+  "caption": "1,000 contacts, and any name in just 10 checks. The trick: the list is sorted.\nYour turn: with 2,000 contacts, how many checks would you need?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #binarysearch #algorithms #computerscience #engineeringstudents",
+  "comment": "Only 11. Double the contacts, just 1 more check.",
   "style": "3D"
  }
 ]

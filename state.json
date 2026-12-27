@@ -4,13 +4,17 @@
    "media": "18081127235474595",
    "at": "2026-12-26T15:30:50.073Z",
    "comment": "18112199066210106"
+  },
+  "day1-learn-what-is-dsa": {
+   "media": "17924017146506677",
+   "at": "2026-12-27T07:14:47.089Z"
   }
  },
  "slots": {
   "2026-12-27": {
    "id": "day1-learn-what-is-dsa",
    "print": "851b97588d894705",
-   "status": "approved"
+   "status": "posted"
   }
  },
  "rejected": {},

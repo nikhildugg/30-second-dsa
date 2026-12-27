@@ -7,7 +7,12 @@
   },
   "day1-learn-what-is-dsa": {
    "media": "17924017146506677",
-   "at": "2026-12-27T07:14:47.089Z"
+   "at": "2026-12-27T07:14:47.089Z",
+   "comment": "17899615128432979"
+  },
+  "day1-real-life-5-places": {
+   "media": "18124944944003829",
+   "at": "2026-12-27T13:30:51.235Z"
   }
  },
  "slots": {
@@ -19,8 +24,18 @@
   "2026-12-27": {
    "id": "day1-real-life-5-places",
    "print": "211f4a7758a3b53a",
-   "status": "approved",
+   "status": "posted",
    "reminded": true
+  },
+  "2026-12-28-lunch": {
+   "id": "day2-learn-why-apps-are-slow",
+   "print": "5a5a3098d4db95b1",
+   "status": "waiting"
+  },
+  "2026-12-28": {
+   "id": "day2-real-life-1000-contacts",
+   "print": "932ae5ef4dea34cd",
+   "status": "waiting"
   }
  },
  "rejected": {},

@@ -7,7 +7,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 const KEY = 'secret-key-123', TT = '99:tg-secret', ME = 555
 // A pretend Instagram and a pretend Telegram. Times are written in India time.
-async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFails, on = 'yes', caption } = {}) {
+async function world({ twice, reels = 5, onPage = [], status = ['FINISHED'], publishFails, on = 'yes', caption } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'poster-')), ig = [], msgs = [], updates = [], comments = []; let n = 0, uid = 0, clock
   fs.mkdirSync(path.join(dir, 'media'))
   const queue = Array.from({ length: reels }, (_, i) => ({ id: 'r' + (i + 1), video: `media/${i}.mp4`, cover: `media/${i}.jpg`, caption: caption || `Cap ${i + 1}\n#dsa`, comment: `Answer ${i + 1}` }))
@@ -37,7 +37,7 @@ async function world({ reels = 5, onPage = [], status = ['FINISHED'], publishFai
     send({ error: { message: 'unknown ' + u } }, 404)
   })
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const h = `http://127.0.0.1:${srv.address().port}`
-  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, IG_USER: 'page', LISTEN_UNTIL: '19', LISTEN_MS: '300', TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', RETRY_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
+  const run = (mode, env = {}) => new Promise(r => { const p = spawn(process.execPath, [path.join(import.meta.dirname, 'poster.mjs'), mode], { env: { ...process.env, POSTER_DIR: dir, IG_HOST: h, TG_HOST: h, MEDIA_BASE_URL: h + '/files', IG_TOKEN: KEY, IG_USER: 'page', TWICE_FROM: twice ? '2026-12-22' : '2099-01-01', LISTEN_UNTIL: '19', LISTEN_MS: '300', TG_TOKEN: TT, TG_CHAT: String(ME), POSTING_ON: on, POLL_MS: '5', RETRY_MS: '5', ...env } }); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => { assert.ok(!s.includes(KEY) && !s.includes(TT), 'a key was printed'); r({ code, o: s }) }) })
   const w = {
     dir, ig, msgs, queue, put, o, run, onPage,
     at: async (d, t, env) => { clock = `2026-12-${d}T${t}:00+05:30`; const r = await run('tick', { FAKE_NOW: clock, ...env }); assert.equal(r.code, 0, r.o); return r },
@@ -115,3 +115,23 @@ T('another hour for one day', {}, async w => {
 T('a changed Reel is sent again by itself and needs a new tap', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(21, '19:37'); fs.writeFileSync(path.join(w.dir, w.queue[0].video), 'better'); await w.at(21, '20:07'); assert.equal(w.asked(), 2); assert.equal(w.said('was changed'), 1); assert.equal(w.state().slots['2026-12-22'].status, 'waiting'); await w.at(22, '19:07'); assert.equal(w.published(), 0) })
 T('late runs still post the same evening', {}, async w => { await w.at(21, '19:07'); w.tap('yes'); await w.at(22, '23:20'); assert.equal(w.published(), 1) })
 T('keys can only go to Instagram and Telegram', {}, async w => { assert.equal((await w.run('tick', { IG_HOST: 'https://example.com' })).code, 1); assert.equal((await w.run('tick', { TG_HOST: 'https://example.com' })).code, 1) })
+// ---- two a day: 12:45 PM and 7 PM, from 22 December in these tests ----
+const caps = w => w.boxes().map(b => b.b.caption.slice(0, 5)), L = '2026-12-22-lunch', E = '2026-12-22'
+T('two a day: both arrive together in the evening and post at 12:45 and 7', { twice: true, reels: 8 }, async w => {
+  await w.at(21, '19:07'); assert.equal(w.asked(), 2); assert.equal(w.said('12:45 PM?'), 1); assert.equal(w.said('7 PM?'), 1); assert.equal(w.state().slots[L].id, 'r1'); assert.equal(w.state().slots[E].id, 'r2')
+  w.tap('yes', ME, 0); w.tap('yes', ME, 1); await w.at(21, '19:37'); assert.equal(w.said('Approved'), 2); assert.equal(w.asked(), 2)
+  await w.at(22, '12:44'); assert.equal(w.published(), 0); await w.at(22, '12:45'); assert.deepEqual(caps(w), ['Cap 1']); await w.at(22, '12:55'); await w.at(22, '18:59'); assert.equal(w.published(), 1); assert.equal(w.asked(), 2)
+  await w.at(22, '19:00'); assert.deepEqual(caps(w), ['Cap 1', 'Cap 2']); assert.equal(w.asked(), 4); assert.equal(w.state().slots['2026-12-23-lunch'].id, 'r3'); assert.equal(w.state().slots['2026-12-23'].id, 'r4')
+})
+T('two a day: only the approved one is posted, the other comes back', { twice: true }, async w => {
+  await w.at(21, '19:07'); w.tap('yes', ME, 1); await w.at(21, '19:37'); await w.at(22, '10:50'); await w.at(22, '11:20'); assert.equal(w.said('still waiting'), 1)
+  await w.at(22, '12:45'); assert.equal(w.published(), 0); assert.equal(w.said('had not approved'), 1); await w.at(22, '19:00'); assert.deepEqual(caps(w), ['Cap 2']); assert.equal(w.state().slots['2026-12-23-lunch'].id, 'r1')
+})
+T('two a day: rejecting one sends another for the same time', { twice: true }, async w => { await w.at(21, '19:07'); w.tap('no', ME, 0); await w.at(21, '19:37'); assert.equal(w.asked(), 3); assert.equal(w.state().slots[L].id, 'r3'); assert.equal(w.state().slots[E].id, 'r2') })
+T('two a day: a late lunch still posts, but not after 4 PM', { twice: true }, async w => {
+  await w.at(21, '19:07'); w.tap('yes', ME, 0); w.tap('yes', ME, 1); await w.at(22, '14:30'); assert.deepEqual(caps(w), ['Cap 1']); await w.at(22, '19:00'); assert.equal(w.published(), 2)
+  w.tap('yes', ME, 2); await w.at(22, '19:30'); await w.at(23, '16:05'); assert.equal(w.published(), 2); assert.equal(w.said('too late for the lunch'), 1)
+})
+T('two a day: a run that starts in the morning stays awake and posts at 12:45', { twice: true }, async w => { await w.at(21, '19:07'); w.tap('yes', ME, 0); await w.at(21, '19:37'); const r = await w.run('stay', { FAKE_NOW: '2026-12-22T12:44:58+05:30' }); assert.equal(r.code, 0, r.o); assert.deepEqual(caps(w), ['Cap 1']) })
+T('two a day: lunch is posted, an empty evening is filled the same day', { twice: true }, async w => { await w.at(22, '13:10'); assert.equal(w.asked(), 1); assert.equal(w.state().slots[E].id, 'r1'); assert.ok(!w.state().slots[L]) })
+T('two a day: with one Reel left it is not sent twice', { twice: true, reels: 1 }, async w => { await w.at(21, '19:07'); await w.at(21, '19:37'); assert.equal(w.asked(), 1); assert.equal(w.said('No Reels are waiting'), 0) })

@@ -1,7 +1,7 @@
 // Shows you each Reel on Telegram, and posts it to Instagram only if you approved it.
 //   node poster.mjs preview   lists the queue. Sends nothing.
 //   node poster.mjs tick      does whatever is due now. GitHub runs this every half hour.
-//   node poster.mjs stay      the same, but from 2 PM it stays awake until it has posted at 7 PM
+//   node poster.mjs stay      the same, but it stays awake before 12:45 PM and before 7 PM until it has posted
 //   node poster.mjs hello     tells people who messaged the bot their own Telegram ID (used once, for setup)
 // API reference: developers.facebook.com/docs/instagram-platform/content-publishing and core.telegram.org/bots/api
 import fs from 'node:fs'
@@ -11,8 +11,10 @@ import { tg, say, OWNER, reach } from './tg.mjs'
 
 const DIR = process.env.POSTER_DIR || import.meta.dirname
 const HOST = process.env.IG_HOST || 'https://graph.facebook.com'
-const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, REMIND_AT = 13, WAIT_FROM = 14
+const V = 'v27.0', HOUR = 3600e3, POST_AT = 19, WAIT_FROM = 14
 const PAGE = process.env.IG_USER || '30_second_dsa' // the only account this program may post to
+// From this day there are two Reels a day. A slot is named by its day: "2026-12-28-lunch" is 12:45 PM, "2026-12-28" is 7 PM.
+const TWICE_FROM = process.env.TWICE_FROM || '2026-12-27', LUNCH = 12 * 60 + 45, LUNCH_WAIT = 7.5 * 60, LUNCH_LAST = 16 * 60
 const POLL = Number(process.env.POLL_MS || 60000)
 if (HOST !== 'https://graph.facebook.com' && !/^http:\/\/127\.0\.0\.1:\d+$/.test(HOST)) throw new Error('IG_HOST may only be Instagram or a local test server')
 
@@ -26,9 +28,11 @@ const read = (f, d) => fs.existsSync(path.join(DIR, f)) ? JSON.parse(fs.readFile
 const save = s => fs.writeFileSync(path.join(DIR, 'state.json'), JSON.stringify(s, null, 1) + '\n')
 /** Prints a line that GitHub also shows on the page of the run. */
 const note = s => console.log((process.env.GITHUB_ACTIONS ? '::notice title=Poster::' : '') + s)
-/** The posting hour. state.hours can hold a different hour for one day, like {"2026-12-26": 21}. */
-const postAt = (state, d = day()) => state.hours?.[d] ?? POST_AT
-const clock = h => `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`
+/** When a slot posts, in minutes after midnight. state.hours can hold a different hour for one slot, like {"2026-12-26": 21}. */
+const postAt = (state, k = day()) => state.hours?.[k] !== undefined ? state.hours[k] * 60 : isLunch(k) ? LUNCH : POST_AT * 60
+const isLunch = k => k.endsWith('-lunch'), dayOf = k => k.slice(0, 10), minutes = (t = india()) => t.getUTCHours() * 60 + t.getUTCMinutes()
+const twice = d => d >= TWICE_FROM, slotsOf = d => twice(d) ? [d + '-lunch', d] : [d]
+const clock = m => { const h = Math.floor(m / 60); return `${(h + 11) % 12 + 1}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}` }
 const same = s => (s || '').replace(/\s+/g, ' ').trim()
 const wait = ms => new Promise(r => setTimeout(r, ms))
 // Fingerprint of exactly what you see in Telegram. If anything changes after you approve, you are asked again.
@@ -87,7 +91,7 @@ async function collect(state) {
       await tg('answerCallbackQuery', { callback_query_id: u.callback_query.id }).catch(() => {}) // Telegram forgets old taps, which is fine
       if (!live) { await say('That button is from an older message, so nothing changed.'); continue }
       if (act === 'yes' && slot.status === 'approved') continue // tapped twice
-      if (act === 'yes') { slot.status = 'approved'; save(state); await say(`✅ Approved. It will be posted ${nice(d)} at about ${clock(postAt(state, d))}.\nChanged your mind? Tap ❌ Reject on the same message before then.`) }
+      if (act === 'yes') { slot.status = 'approved'; save(state); await say(`✅ Approved. It will be posted ${nice(dayOf(d))} at about ${clock(postAt(state, d))}.\nChanged your mind? Tap ❌ Reject on the same message before then.`) }
       if (act === 'no') { state.rejected[slot.id] = { at: new Date(now()).toISOString() }; state.lastRejected = slot.id; delete state.slots[d]; save(state); await say('❌ Rejected. It will not be posted.\nReply here with what is wrong, and I will send the next Reel.') }
     } else {
       const text = (u.message.text || '').trim()
@@ -106,12 +110,13 @@ const waiting = (queue, state) => queue.filter(q => !state.posted[q.id] && !stat
 async function ask(queue, state, d) {
   // Reels you already posted by hand are recognised by their caption.
   try { const m = await recent(); for (const q of waiting(queue, state)) { const old = m.find(x => same(x.caption) === same(q.caption)); if (old) state.posted[q.id] = { media: old.id, at: old.timestamp } } } catch (e) { console.log('Could not check the page: ' + e.message) }
-  const item = waiting(queue, state)[0]
+  const item = waiting(queue, state).find(q => !Object.values(state.slots).some(x => x.id === q.id))
+  if (!item && Object.values(state.slots).some(x => x.status !== 'posted')) return save(state) // the last one is already with you
   if (!item) { if (state.emptyTold !== queue.length) { await say('📭 No Reels are waiting. Ask Claude for a new batch.'); state.emptyTold = queue.length } return save(state) }
   const mark = print(item), chat_id = OWNER()
   await tg('sendPhoto', { chat_id, caption: 'Cover' }, { field: 'photo', path: path.join(DIR, item.cover), name: 'cover.jpg' })
-  await tg('sendVideo', { chat_id, caption: `Reel for ${nice(d)}`, width: 1080, height: 1920, supports_streaming: true }, { field: 'video', path: path.join(DIR, item.video), name: item.id + '.mp4' })
-  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(d)} at about ${clock(postAt(state, d))}?\n\nTap once. If I do not answer right away, your tap is saved and I will confirm it later.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
+  await tg('sendVideo', { chat_id, caption: `Reel for ${nice(dayOf(d))}, ${clock(postAt(state, d))}`, width: 1080, height: 1920, supports_streaming: true }, { field: 'video', path: path.join(DIR, item.video), name: item.id + '.mp4' })
+  await say(`CAPTION\n${item.caption}\n\nANSWER COMMENT\n${item.comment || '(none)'}\n\nPost this ${nice(dayOf(d))} at about ${clock(postAt(state, d))}?\n\nTap once. If I do not answer right away, your tap is saved and I will confirm it later.`, { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: `yes:${d}:${mark}` }, { text: '❌ Reject', callback_data: `no:${d}:${mark}` }]] } })
   state.slots[d] = { id: item.id, print: mark, status: 'waiting' }; save(state)
 }
 
@@ -174,36 +179,39 @@ async function tick() {
   await collect(state)
   await checkKey(state)
   const bad = problems(queue); if (bad.length) return alert(state, 'The queue has a problem', new Error(bad.join('\n')))
-  const h = india().getUTCHours(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
-  for (const d of Object.keys(state.slots)) if (d < today) {
-    if (state.slots[d].status !== 'posted') await say(`⏭ Nothing was posted ${nice(d)}${state.slots[d].status === 'approved' ? ', although you approved it. GitHub did not run in time, or Instagram had a problem' : ', because you had not approved it'}. The Reel is kept, and I will ask you again.`)
+  const h = india().getUTCHours(), m = minutes(), today = day(), tomorrow = day(now() + 24 * HOUR), postedToday = () => Object.values(state.posted).some(p => day(Date.parse(p.at)) === today)
+  // With two a day, the evening Reel only waits if another one went out in the last 2 hours.
+  const tooSoon = () => twice(today) ? Object.values(state.posted).some(p => now() - Date.parse(p.at) < 2 * HOUR) : postedToday()
+  for (const d of Object.keys(state.slots)) if (dayOf(d) < today) {
+    if (state.slots[d].status !== 'posted') await say(`⏭ Nothing was posted ${nice(dayOf(d))} at ${clock(postAt(state, d))}${state.slots[d].status === 'approved' ? ', although you approved it. GitHub did not run in time, or Instagram had a problem' : ', because you had not approved it'}. The Reel is kept, and I will ask you again.`)
     delete state.slots[d]; save(state)
   }
 
   // A Reel that changed after you saw it is taken back, and you are asked about the new version below.
   for (const [d, x] of Object.entries(state.slots)) {
     const item = queue.find(q => q.id === x.id)
-    if (x.status !== 'posted' && item && print(item) !== x.print && !(d === today && h >= postAt(state))) { delete state.slots[d]; save(state); await say('🔄 This Reel was changed. Please ignore the older message. The new version is coming now.') }
+    if (x.status !== 'posted' && item && print(item) !== x.print && !(dayOf(d) === today && m >= postAt(state, d))) { delete state.slots[d]; save(state); await say('🔄 This Reel was changed. Please ignore the older message. The new version is coming now.') }
   }
 
-  let slot = state.slots[today]
-  if (slot && h >= postAt(state) && slot.status !== 'posted') {
-    const item = queue.find(q => q.id === slot.id)
-    const why = slot.status !== 'approved' ? 'you had not approved it' : state.paused ? 'posting is stopped (/go starts it again)' : process.env.POSTING_ON !== 'yes' ? 'posting is switched off in GitHub' : !item || print(item) !== slot.print ? 'the Reel changed after you approved it' : ''
-    if (why) { await say(`⏭ Nothing was posted today, because ${why}.`); delete state.slots[today]; save(state) }
-    else if (postedToday() && !state.posted[item.id]) { delete state.slots[today]; save(state); await say('⏭ Something from the queue was already posted today, so I kept this one for later.') }
-    else await attempt(state, 'The Reel could not be posted', async () => { const name = await publish(item, state); slot.status = 'posted'; save(state); await say(`🎉 Posted to @${name}\nhttps://www.instagram.com/${name}/`) })
+  for (const k of slotsOf(today)) {
+    const slot = state.slots[k], time = clock(postAt(state, k)), drop = () => { delete state.slots[k]; save(state) }
+    if (!slot || slot.status === 'posted') continue
+    if (m >= postAt(state, k)) {
+      const item = queue.find(q => q.id === slot.id)
+      const why = slot.status !== 'approved' ? 'you had not approved it' : state.paused ? 'posting is stopped (/go starts it again)' : process.env.POSTING_ON !== 'yes' ? 'posting is switched off in GitHub' : !item || print(item) !== slot.print ? 'the Reel changed after you approved it' : isLunch(k) && m >= LUNCH_LAST ? 'it was too late for the lunch Reel (GitHub did not run in time, or Instagram had a problem)' : ''
+      if (why) { await say(`⏭ Nothing was posted at ${time}, because ${why}. The Reel is kept.`); drop() }
+      else if (tooSoon() && !state.posted[item.id]) { drop(); await say('⏭ Something from the queue was already posted today, so I kept this one for later.') }
+      else await attempt(state, 'The Reel could not be posted', async () => { const name = await publish(item, state); slot.status = 'posted'; save(state); await say(`🎉 Posted to @${name}\nhttps://www.instagram.com/${name}/`) })
+    } else if (slot.status === 'waiting' && !slot.reminded && m >= postAt(state, k) - (isLunch(k) ? 2 : 6) * 60) { await say(`⏰ Today's ${time} Reel is still waiting for you. Scroll up and tap Approve or Reject before ${time}, or nothing will be posted then.`); slot.reminded = true; save(state) }
   }
-  slot = state.slots[today]
-  if (slot?.status === 'waiting' && h >= REMIND_AT && !slot.reminded) { await say('⏰ Today\'s Reel is still waiting for you. Scroll up and tap Approve or Reject before ' + clock(postAt(state)) + ', or nothing will be posted today.'); slot.reminded = true; save(state) }
   await attempt(state, 'The answer comment could not be added', () => comments(queue, state))
 
-  // Before 7 PM an empty slot is for today. After that, the next one is for tomorrow.
-  const target = h < postAt(state) && !postedToday() ? today : tomorrow
-  if (h >= 8 && state.hold !== today && !state.slots[target] && (target === today || h >= postAt(state))) await attempt(state, 'The next Reel could not be sent to you', () => ask(queue, state, target))
+  // An empty slot later today is filled now. From 7 PM, all of tomorrow's Reels are sent together.
+  const open = [...slotsOf(today).filter(k => m < postAt(state, k) && (twice(today) || !postedToday())), ...(m >= postAt(state) ? slotsOf(tomorrow) : [])]
+  if (h >= 8 && state.hold !== today) for (const k of open) if (!state.slots[k]) await attempt(state, 'The next Reel could not be sent to you', () => ask(queue, state, k))
 
   const left = waiting(queue, state).length
-  if (left <= 3 && left > 0 && state.lowTold !== queue.length) { await say(`🔋 Only ${left} Reel${left > 1 ? 's' : ''} left, including the one waiting for you. Ask Claude for a new batch.`); state.lowTold = queue.length; save(state) }
+  if (left <= (twice(today) ? 4 : 3) && left > 0 && state.lowTold !== queue.length) { await say(`🔋 Only ${left} Reel${left > 1 ? 's' : ''} left, including the one waiting for you. Ask Claude for a new batch.`); state.lowTold = queue.length; save(state) }
   if (india().getUTCDay() === 0 && h >= 11 && state.reported !== today) { state.reported = today; save(state); await attempt(state, 'The weekly report failed', () => report(queue, state)) }
   note(`Working. ${left} Reel(s) left.`)
   if (state.wantStatus) { delete state.wantStatus; save(state); await say(`${state.paused ? '⏸ Posting is stopped' : process.env.POSTING_ON === 'yes' ? '▶️ Posting is on' : '⏸ Posting is switched off in GitHub'}\nPosted: ${Object.keys(state.posted).length}\nLeft: ${left}\nRejected: ${Object.keys(state.rejected).length}\n\n/stop stops posting, /go starts it again`) }
@@ -222,19 +230,21 @@ function preview() {
   for (const q of queue) console.log(`${state.posted[q.id] ? 'POSTED  ' : state.rejected[q.id] ? 'REJECTED' : 'WAITING '} ${q.id}\n   ${q.caption.split('\n')[0]}\n   answer: ${q.comment || '(none)'}${state.rejected[q.id]?.reason ? '\n   reason: ' + state.rejected[q.id].reason : ''}`)
   console.log(`\n${waiting(queue, state).length} waiting. Nothing was sent.`)
 }
-/** GitHub often starts scheduled runs late or skips some. So a run that starts from 2 PM stays awake until 7 PM and posts on time.
+/** GitHub often starts scheduled runs late or skips some. So a run that starts from 7:30 AM stays awake until 12:45 PM,
+    and one from 2 PM until 7 PM, and posts on time.
     After 7 PM it keeps listening until you answer about the next Reel, so your tap is confirmed within seconds. */
 async function stay() {
   await tick()
   const ready = process.env.TG_TOKEN && /^\d+$/.test(OWNER()), until = Number(process.env.LISTEN_UNTIL || 23)
   while (ready && Date.now() - START < 5.3 * HOUR) { // GitHub stops the run soon after that
-    const t = india(), h = t.getUTCHours(), state = read('state.json', {}), at = postAt(state), before = h >= WAIT_FROM && h < at
-    if (!before && !(h >= at && h < until && state.slots?.[day(now() + 24 * HOUR)]?.status === 'waiting')) return
-    const left = before ? (at * 60 - h * 60 - t.getUTCMinutes()) * 60 - t.getUTCSeconds() : 25, sec = Math.max(1, Math.min(25, left)), from = Date.now()
+    const t = india(), h = t.getUTCHours(), m = minutes(t), state = read('state.json', {}), at = postAt(state), noon = day() + '-lunch', lunch = twice(day()) && m >= LUNCH_WAIT && m < postAt(state, noon)
+    const before = lunch || m >= WAIT_FROM * 60 && m < at, goal = lunch ? postAt(state, noon) : at
+    if (!before && !(m >= at && h < until && slotsOf(day(now() + 24 * HOUR)).some(k => state.slots?.[k]?.status === 'waiting'))) return
+    const left = before ? (goal - m) * 60 - t.getUTCSeconds() : 25, sec = Math.max(1, Math.min(25, left)), from = Date.now()
     try {
       const news = await tg('getUpdates', { offset: (state.offset || 0) + 1, timeout: sec, allowed_updates: ['message', 'callback_query'] })
       if (!news.length) await wait(Math.max(0, Math.min(sec * 1000, Number(process.env.LISTEN_MS || 25000)) - (Date.now() - from)))
-      if (news.length || (before && india().getUTCHours() >= at)) await tick()
+      if (news.length || (before && minutes() >= goal)) await tick()
     } catch (e) { console.log(e.message); await wait(5000) } // a short problem must not end the wait
   }
 }

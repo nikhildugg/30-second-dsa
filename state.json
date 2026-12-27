@@ -19,11 +19,12 @@
   "2026-12-27": {
    "id": "day1-real-life-5-places",
    "print": "211f4a7758a3b53a",
-   "status": "waiting"
+   "status": "approved",
+   "reminded": true
   }
  },
  "rejected": {},
- "offset": 983673430,
+ "offset": 983673432,
  "hours": {
   "2026-12-26": 21
  },

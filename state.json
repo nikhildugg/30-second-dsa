@@ -15,6 +15,11 @@
    "id": "day1-learn-what-is-dsa",
    "print": "851b97588d894705",
    "status": "posted"
+  },
+  "2026-12-27": {
+   "id": "day1-real-life-5-places",
+   "print": "211f4a7758a3b53a",
+   "status": "waiting"
   }
  },
  "rejected": {},
@@ -22,5 +27,6 @@
  "hours": {
   "2026-12-26": 21
  },
- "reported": "2026-12-27"
+ "reported": "2026-12-27",
+ "lowTold": 6
 }

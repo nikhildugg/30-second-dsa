@@ -49,7 +49,7 @@
   "id": "day4-learn-compare-two-solutions",
   "video": "media/day4-learn-compare-two-solutions.mp4",
   "cover": "media/day4-learn-compare-two-solutions.jpg",
-  "caption": "Two solutions, same answer. Which one is really faster? Don't count seconds, count steps. That's Big O.\nYour turn: with 100 names, how many steps would Solution B take?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #codingforbeginners #btech",
+  "caption": "Two solutions, same answer. Which one is really faster? Don't count seconds, count steps. How fast the steps grow is called time complexity, or Big O.\nYour turn: with 100 names, how many steps would Solution B take?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #codingforbeginners #btech",
   "comment": "10,000. Solution B takes 100 x 100 steps. Solution A takes just 100.",
   "style": "3D"
  },
@@ -89,7 +89,7 @@
   "id": "day6-real-life-instagram-space",
   "video": "media/day6-real-life-instagram-space.mp4",
   "cover": "media/day6-real-life-instagram-space.jpg",
-  "caption": "Why does Instagram take up so much space? Your phone keeps copies of photos so they open instantly. More space, less time.\nYour turn: your phone's storage is full. Would you clear the copies or keep them?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #spacecomplexity #instagram #codingforbeginners #engineeringstudents",
+  "caption": "Why does Instagram take up so much space? Your phone keeps copies of photos so they open instantly. More space, less time. The space it needs is called space complexity.\nYour turn: your phone's storage is full. Would you clear the copies or keep them?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #spacecomplexity #instagram #codingforbeginners #engineeringstudents",
   "comment": "Clear them if you need the space. Your posts stay safe. Photos will just load slowly the first time, then your phone saves copies again.",
   "style": "3D"
  },

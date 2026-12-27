@@ -27,22 +27,25 @@
    "status": "posted",
    "reminded": true
   },
-  "2026-12-28-lunch": {
-   "id": "day2-learn-why-apps-are-slow",
-   "print": "5a5a3098d4db95b1",
-   "status": "waiting"
-  },
   "2026-12-28": {
+   "id": "day2-learn-why-apps-are-slow",
+   "print": "b52d1b4fe49cb2b4",
+   "status": "approved"
+  },
+  "2026-12-28-lunch": {
    "id": "day2-real-life-1000-contacts",
-   "print": "932ae5ef4dea34cd",
-   "status": "waiting"
+   "print": "f295782839b5c2b8",
+   "status": "approved"
   }
  },
  "rejected": {},
- "offset": 983673433,
+ "offset": 983673435,
  "hours": {
   "2026-12-26": 21
  },
  "reported": "2026-12-27",
- "lowTold": 6
+ "lowTold": 6,
+ "alerts": {
+  "The next Reel could not be sent to you": "2026-12-27"
+ }
 }

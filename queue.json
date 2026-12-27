@@ -34,5 +34,13 @@
   "cover": "media/day2-real-life-1000-contacts.jpg",
   "caption": "1,000 contacts, and any name in just 10 checks. The trick: the list is sorted.\nYour turn: with 2,000 contacts, how many checks would you need?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #binarysearch #algorithms #computerscience #engineeringstudents",
   "comment": "Only 11. Double the contacts, just 1 more check."
+ },
+ {
+  "id": "day3-learn-chatgpt-trap",
+  "video": "media/day3-learn-chatgpt-trap.mp4",
+  "cover": "media/day3-learn-chatgpt-trap.jpg",
+  "caption": "Stuck on a DSA problem, so you asked ChatGPT, and suddenly it looks easy? Reading an answer isn't the same as finding it.\nSave these 4 steps for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
+  "comment": "Think for 30 minutes first. Then find one small hint and try again. Still can't solve it? See the solution, close it, and solve it yourself.",
+  "style": "realistic v3"
  }
 ]

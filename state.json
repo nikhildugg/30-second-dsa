@@ -16,18 +16,7 @@
    "comment": "18082406216768839"
   }
  },
- "slots": {
-  "2026-12-28-lunch": {
-   "id": "day2-learn-why-apps-are-slow",
-   "print": "b52d1b4fe49cb2b4",
-   "status": "waiting"
-  },
-  "2026-12-28": {
-   "id": "day3-learn-chatgpt-trap",
-   "print": "cd627208e3950503",
-   "status": "waiting"
-  }
- },
+ "slots": {},
  "rejected": {},
  "offset": 983673435,
  "hours": {

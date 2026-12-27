@@ -22,22 +22,6 @@
   "comment": "Queue. The person who came first gets the ticket first."
  },
  {
-  "id": "day2-learn-why-apps-are-slow",
-  "video": "media/day2-learn-why-apps-are-slow.mp4",
-  "cover": "media/day2-learn-why-apps-are-slow.jpg",
-  "caption": "Same phone, same internet, but one app does 499,500 checks and the other does 1,000.\nYour turn: with 2,000 names, how many checks would App 2 need?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #algorithms #timecomplexity #codingforbeginners #btech",
-  "comment": "2,000. But App 1 would need almost 2 million!",
-  "style": "3D"
- },
- {
-  "id": "day3-learn-chatgpt-trap",
-  "video": "media/day3-learn-chatgpt-trap.mp4",
-  "cover": "media/day3-learn-chatgpt-trap.jpg",
-  "caption": "Stuck on a DSA problem, so you asked ChatGPT, and suddenly it looks easy? Reading an answer isn't the same as finding it.\nSave these 4 steps for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
-  "comment": "Think for 30 minutes first. Then find one small hint and try again. Still can't solve it? See the solution, close it, and solve it yourself.",
-  "style": "realistic v3"
- },
- {
   "id": "dsa-what-is-dsa-and-why",
   "video": "media/dsa-what-is-dsa-and-why.mp4",
   "cover": "media/dsa-what-is-dsa-and-why.jpg",
@@ -52,6 +36,22 @@
   "caption": "Your code works. But is it good code? Time complexity is how the steps grow. Space complexity is how the extra memory grows. Big O is how we write that growth.\nYour turn: this code takes 100 steps for 10 items, because it checks every item with every item. How many steps for 20 items?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #bigo #timecomplexity #spacecomplexity #codingforbeginners",
   "comment": "400. 20 x 20 = 400. Double the items, and the steps become 4 times.",
   "style": "3D"
+ },
+ {
+  "id": "day2-learn-why-apps-are-slow",
+  "video": "media/day2-learn-why-apps-are-slow.mp4",
+  "cover": "media/day2-learn-why-apps-are-slow.jpg",
+  "caption": "Same phone, same internet, but one app does 499,500 checks and the other does 1,000.\nYour turn: with 2,000 names, how many checks would App 2 need?\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #algorithms #timecomplexity #codingforbeginners #btech",
+  "comment": "2,000. But App 1 would need almost 2 million!",
+  "style": "3D"
+ },
+ {
+  "id": "day3-learn-chatgpt-trap",
+  "video": "media/day3-learn-chatgpt-trap.mp4",
+  "cover": "media/day3-learn-chatgpt-trap.jpg",
+  "caption": "Stuck on a DSA problem, so you asked ChatGPT, and suddenly it looks easy? Reading an answer isn't the same as finding it.\nSave these 4 steps for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
+  "comment": "Think for 30 minutes first. Then find one small hint and try again. Still can't solve it? See the solution, close it, and solve it yourself.",
+  "style": "realistic v3"
  },
  {
   "id": "day3-real-life-before-chatgpt",

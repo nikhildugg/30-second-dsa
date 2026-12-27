@@ -17,17 +17,6 @@
   }
  },
  "slots": {
-  "2026-12-27-lunch": {
-   "id": "day1-learn-what-is-dsa",
-   "print": "851b97588d894705",
-   "status": "posted"
-  },
-  "2026-12-27": {
-   "id": "day1-real-life-5-places",
-   "print": "211f4a7758a3b53a",
-   "status": "posted",
-   "reminded": true
-  },
   "2026-12-28-lunch": {
    "id": "day2-learn-why-apps-are-slow",
    "print": "b52d1b4fe49cb2b4",

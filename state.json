@@ -22,20 +22,11 @@
   },
   "big-o-made-simple": {
    "media": "17894451843477913",
-   "at": "2026-12-28T13:30:49.074Z"
+   "at": "2026-12-28T13:30:49.074Z",
+   "comment": "18046706159845792"
   }
  },
  "slots": {
-  "2026-12-28-lunch": {
-   "id": "dsa-what-is-dsa-and-why",
-   "print": "d9b300b726bf34fe",
-   "status": "posted"
-  },
-  "2026-12-28": {
-   "id": "big-o-made-simple",
-   "print": "6a242a6de50b4f98",
-   "status": "posted"
-  },
   "2026-12-29-lunch": {
    "id": "day2-learn-why-apps-are-slow",
    "print": "b52d1b4fe49cb2b4",

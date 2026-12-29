@@ -47,10 +47,10 @@
  },
  {
   "id": "day3-learn-chatgpt-trap",
-  "video": "media/day3-learn-chatgpt-trap.mp4",
-  "cover": "media/day3-learn-chatgpt-trap.jpg",
-  "caption": "Stuck on a DSA problem, so you asked ChatGPT, and suddenly it looks easy? Reading an answer isn't the same as finding it.\nSave these 4 steps for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
-  "comment": "Think for 30 minutes first. Then find one small hint and try again. Still can't solve it? See the solution, close it, and solve it yourself.",
+  "video": "media/comic-brain-shrinks.mp4",
+  "cover": "media/comic-brain-shrinks.jpg",
+  "caption": "Stuck on a DSA problem? Before you copy the answer from ChatGPT, watch this. What if every copied answer made your brain smaller? 🧠\nNext time you're stuck:\n1. Say the problem in your own words.\n2. Solve a tiny example.\n3. Write the slow way first.\n4. Keep trying for 30 minutes.\n5. Still stuck? Tell ChatGPT: \"Don't give me the solution. Give me one small hint.\"\n6. Solved it? Close everything and write it again yourself.\n7. Write down the one idea you missed.\nSave this for the next time you're stuck.\nYour turn: how many minutes do you try before you ask? Be honest.\nThis is our DSA series from zero. Follow @30_second_dsa for the next one.\n#dsa #chatgpt #codingforbeginners #engineeringstudents #btech",
+  "comment": "Try for 30 minutes first. Then ask for one small hint, not the solution.",
   "style": "realistic v3"
  },
  {
@@ -150,4 +150,3 @@
   "style": "3D"
  }
 ]
-

@@ -24,22 +24,26 @@
    "media": "17894451843477913",
    "at": "2026-12-28T13:30:49.074Z",
    "comment": "18046706159845792"
+  },
+  "day2-learn-why-apps-are-slow": {
+   "media": "18124326905064118",
+   "at": "2026-12-29T07:16:42.837Z"
   }
  },
  "slots": {
   "2026-12-29-lunch": {
    "id": "day2-learn-why-apps-are-slow",
    "print": "b52d1b4fe49cb2b4",
-   "status": "waiting"
+   "status": "posted"
   },
   "2026-12-29": {
    "id": "day3-learn-chatgpt-trap",
    "print": "cd627208e3950503",
-   "status": "waiting"
+   "status": "approved"
   }
  },
  "rejected": {},
- "offset": 983673439,
+ "offset": 983673441,
  "hours": {
   "2026-12-26": 21
  },

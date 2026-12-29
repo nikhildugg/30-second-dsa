@@ -29,6 +29,10 @@
    "media": "18124326905064118",
    "at": "2026-12-29T07:16:42.837Z",
    "comment": "18118096658268589"
+  },
+  "day3-learn-chatgpt-trap": {
+   "media": "17959922058317055",
+   "at": "2026-12-29T14:01:43.029Z"
   }
  },
  "slots": {
@@ -39,12 +43,22 @@
   },
   "2026-12-29": {
    "id": "day3-learn-chatgpt-trap",
-   "print": "cd627208e3950503",
-   "status": "approved"
+   "print": "1560db458f3673d6",
+   "status": "posted"
+  },
+  "2026-12-30-lunch": {
+   "id": "day3-real-life-before-chatgpt",
+   "print": "af1e988b18d8aa62",
+   "status": "waiting"
+  },
+  "2026-12-30": {
+   "id": "day4-learn-compare-two-solutions",
+   "print": "4097c100e313b4ad",
+   "status": "waiting"
   }
  },
  "rejected": {},
- "offset": 983673441,
+ "offset": 983673442,
  "hours": {
   "2026-12-26": 21,
   "2026-12-29": 19.5

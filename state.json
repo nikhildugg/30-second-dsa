@@ -37,11 +37,6 @@
   }
  },
  "slots": {
-  "2026-12-30-lunch": {
-   "id": "day3-real-life-before-chatgpt",
-   "print": "af1e988b18d8aa62",
-   "status": "waiting"
-  },
   "2026-12-30": {
    "id": "day4-learn-compare-two-solutions",
    "print": "4097c100e313b4ad",
